@@ -538,28 +538,40 @@ $("gready").addEventListener("click", () => {
 });
 
 // ---------------- 종료 확인 (뒤로 가기) ----------------
-const guarded = () => history.state && history.state.g;
-function guard() { if (!guarded()) try { history.pushState({ g: 1 }, ""); } catch (x) {} }
+// 크롬은 손으로 누르지 않고 만든 뒤로 가기 칸을 건너뛰므로, 화면을 누를 때만 칸을 만든다.
+let exiting = false;
+const depth = () => (history.state && history.state.d) || 0;
+const onHome = () => $("pick").style.display !== "none";
+function guard() {
+  if (exiting) return;
+  const ua = navigator.userActivation;
+  if (ua && !ua.isActive) return;
+  const want = onHome() ? 1 : 2;
+  let d = depth();
+  while (d < want) { d++; try { history.pushState({ d }, ""); } catch (x) { break; } }
+}
 const anyOpen = () => ["cx", "instGuide", "exm"].find(id => $(id).style.display === "block");
 function openExit() { $("exm").style.display = "block"; }
 window.addEventListener("popstate", () => {
+  if (exiting) return;
   const m = anyOpen();
-  if (m) { if (m === "cx") closeCancel(); else $(m).style.display = "none"; if (m !== "exm") guard(); else guard(); return; }
-  if ($("pick").style.display === "none") { showHome(); guard(); return; }
-  openExit();
+  if (m) { if (m === "cx") closeCancel(); else $(m).style.display = "none"; return; }
+  const d = depth();
+  if (!onHome() && d < 2) { showHome(); return; }
+  if (onHome() && d < 1) openExit();
 });
-document.addEventListener("pointerdown", guard, true);
-guard();
+["pointerup", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => setTimeout(guard, 0), true));
 $("exitBtn").addEventListener("click", openExit);
-$("exNo").addEventListener("click", () => { $("exm").style.display = "none"; guard(); });
+$("exNo").addEventListener("click", () => { $("exm").style.display = "none"; });
 $("exYes").addEventListener("click", () => {
   $("exm").style.display = "none";
-  document.removeEventListener("pointerdown", guard, true);
+  exiting = true;
   try { window.close(); } catch (x) {}
+  const d = depth();
   setTimeout(() => {
-    if (guarded()) history.back();
+    if (d > 0) history.go(-d);
     toast("뒤로 가기를 한 번 더 누르면 앱이 닫힙니다.");
-    setTimeout(() => document.addEventListener("pointerdown", guard, true), 4000);
+    setTimeout(() => { exiting = false; }, 5000);
   }, 300);
 });
 
