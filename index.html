@@ -581,7 +581,13 @@ $("instBtn").addEventListener("click", async () => {
 });
 $("instClose").addEventListener("click", () => { $("instGuide").style.display = "none"; });
 window.addEventListener("appinstalled", () => { $("inst").style.display = "none"; toast("홈 화면에 설치했습니다."); });
-if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(reg => {
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (hadCtl && onHome()) location.reload(); hadCtl = true; });
+}
 }
 
 </script>
