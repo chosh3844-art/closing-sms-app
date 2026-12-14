@@ -107,10 +107,12 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
   var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
   if (standalone) return;
   var url = location.href.split("#")[0];
+  var hd = /^#d=[A-Za-z0-9_-]+$/.test(location.hash) ? location.hash.slice(1) : "";
   var inKakao = /KAKAOTALK/i.test(ua);
   var inApp = inKakao || /NAVER\(inapp|Line\/|Instagram|FBAN|FBAV|DaumApps|BAND\/|everytimeApp|; wv\)/i.test(ua);
   if (!inApp) return;
-  if (inKakao) { location.replace("kakaotalk://web/openExternal?url=" + encodeURIComponent(url)); return; }
+  if (inKakao) { location.replace("kakaotalk://web/openExternal?url=" + encodeURIComponent(url + (hd ? "#" + hd : ""))); return; }
+  if (hd) url += (url.indexOf("?") < 0 ? "?" : "&") + hd;
   if (/android/i.test(ua)) location.replace("intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end");
 })();
 </script>
@@ -433,19 +435,8 @@ $("file").addEventListener("change", async e => {
     $("meta").textContent = "읽는 중...";
     const isHtml = /\.html?$/i.test(f.name) || f.type === "text/html";
     let LC = null; const r = isHtml ? await readPhoneFile(f) : build(LC = await readList(f)); LASTCELLS = LC;
-    DATA = r.ok;
-    KEY = "smsapp:" + f.name + ":" + r.month + ":" + DATA.map(d => d.p + d.a).join("|").length;
-    try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) { st = {}; }
     if (!isHtml) { try { const v = vendorsFromCells(LASTCELLS); if (v.length) localStorage.setItem("smsapp:vendors", JSON.stringify({ f: f.name, v })); } catch (x) {} }
-    const total = DATA.reduce((t, d) => t + (d.av || 0), 0);
-    $("ttl").innerHTML = esc((r.month ? r.month + " " : "") + "마감금액 확인 문자") + '<span class="tsum">총 ' + esc(fmtAmt(total)) + '원</span>';
-    $("meta").textContent = f.name + " · 보낼 곳 " + DATA.length + "곳 (문자 " + DATA.filter(d => !d.k).length + " · 카톡 " + DATA.filter(d => d.k).length + ")";
-    $("other").textContent = "다른 파일 고르기"; screen("list");
-    const bb = $("badbox");
-    if (r.bad.length) { bb.style.display = "block"; bb.querySelector("summary").textContent = "확인 필요 " + r.bad.length + "곳 (보내지 않음)"; $("bad").innerHTML = r.bad.map(b => esc(b.n) + " — " + esc(b.why)).join("<br>"); }
-    else bb.style.display = "none";
-    render();
-    window.scrollTo(0, 0);
+    showClosing(r, f.name, "smsapp:" + f.name + ":" + r.month + ":" + r.ok.map(d => d.p + d.a).join("|").length);
   } catch (x) {
     $("meta").textContent = "파일을 고르면 거래처 목록이 나옵니다";
     err.textContent = x.message || "파일을 읽지 못했습니다.";
@@ -453,6 +444,46 @@ $("file").addEventListener("change", async e => {
     $("pick").style.display = "block";
   }
 });
+function showClosing(r, srcName, key) {
+    MODE = "close";
+    DATA = r.ok; KEY = key;
+    try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) { st = {}; }
+    const total = DATA.reduce((t, d) => t + (d.av || 0), 0);
+    $("ttl").innerHTML = esc((r.month ? r.month + " " : "") + "마감금액 확인 문자") + '<span class="tsum">총 ' + esc(fmtAmt(total)) + '원</span>';
+    $("meta").textContent = srcName + " · 보낼 곳 " + DATA.length + "곳 (문자 " + DATA.filter(d => !d.k).length + " · 카톡 " + DATA.filter(d => d.k).length + ")";
+    $("other").textContent = "다른 파일 고르기"; screen("list");
+    const bb = $("badbox");
+    if (r.bad.length) { bb.style.display = "block"; bb.querySelector("summary").textContent = "확인 필요 " + r.bad.length + "곳 (보내지 않음)"; $("bad").innerHTML = r.bad.map(b => esc(b.n) + " — " + esc(b.why)).join("<br>"); }
+    else bb.style.display = "none";
+    render();
+    window.scrollTo(0, 0);
+}
+
+// ---------------- 메일 링크로 바로 열기 (#d=...) ----------------
+function readLink() {
+  const m = /[#&]d=([A-Za-z0-9_-]+)/.exec(location.hash || "") || /[?&]d=([A-Za-z0-9_-]+)/.exec(location.search || ""); if (!m) return null;
+  let b = m[1].replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
+  const o = JSON.parse(atob(b));
+  const tpl = String(o.t || ""), month = String(o.m || "");
+  const ok = (o.r || []).map(x => {
+    const n = String(x[0] || ""), who = String(x[1] || ""), p = String(x[2] || ""), a = String(x[3] || ""), req = String(x[4] || "");
+    const msg = tpl.split("{거래처}").join(n).split("{담당자}").join(who).split("{월}").join(month).split("{마감금액}").join(a).split("{요청일}").join(req);
+    return { n, who, p, ph: fmtPhone(p), a, av: amountOf(a) || 0, k: x[5] ? 1 : 0, m: msg };
+  });
+  let h = 0; for (let i = 0; i < m[1].length; i++) h = (h * 31 + m[1].charCodeAt(i)) | 0;
+  return { r: { ok, bad: [], month }, key: "smsapp:link:" + month + ":" + h };
+}
+function openLink() {
+  let L = null;
+  try { L = readLink(); } catch (x) { toast("메일 링크 내용을 읽지 못했습니다. 첨부 파일로 열어 주세요."); }
+  if (!L) return false;
+  try { localStorage.setItem("smsapp:lastlink", location.hash); } catch (x) {}
+  try { history.replaceState(null, "", location.pathname); } catch (x) {}
+  if (!L.r.ok.length) { toast("메일 링크에 보낼 거래처가 없습니다."); return false; }
+  showClosing(L.r, "메일 링크", L.key);
+  return true;
+}
+window.addEventListener("hashchange", openLink);
 // ---------------- 화면 바꾸기 ----------------
 let isStandalone = false;
 let MODE = "close", LASTCELLS = null, VEND = [], VSEL = {};
@@ -570,6 +601,7 @@ window.addEventListener("pagehide", () => { exiting = false; });
 // ---------------- 홈 화면 설치 ----------------
 isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
 showHome();
+openLink();
 $("instBtn").addEventListener("click", async () => {
   const ev = window.__bip;
   if (ev) {
