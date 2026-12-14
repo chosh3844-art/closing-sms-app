@@ -69,14 +69,31 @@ header{border-radius:0 0 18px 18px}
 .card{border-radius:16px;box-shadow:0 1px 4px rgba(15,35,70,.05)}
 label.bb{box-sizing:border-box}
 footer button{margin:4px}
-#cx{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
-#cx .bx{max-width:420px;margin:60px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
+.ptl{font-size:15px;font-weight:700;color:#5f6773;margin:2px 4px 8px}
+.bb.w{background:#fff;color:#1F3864;border:2px solid #1F3864}
+.bb.main{padding:22px 8px;font-size:20px;margin:0}
+.ex{display:block;margin:22px auto 0;border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:10px;padding:11px 22px;font-family:inherit;font-size:15px}
+#grp{margin:16px 12px}
+.gbox{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,35,70,.05)}
+.gbox h2{margin:0 0 8px;font-size:17px;color:#1F3864}
+.gsrc{font-size:14px;color:#5f6773;margin-bottom:8px}
+#gmsg{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:16px;line-height:1.5;resize:vertical}
+.gtools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.gtools button{border:1px solid var(--line);background:#f6f7f9;color:var(--ink);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:14px}
+.vrow{display:flex;align-items:center;gap:10px;padding:11px 4px;border-top:1px solid #eef1f5;cursor:pointer}
+.vrow input{width:22px;height:22px;flex:none;accent-color:#1F3864}
+.vrow .vn{font-weight:700;font-size:16px}
+.vrow .vp{color:var(--mut);font-size:14px}
+.gcnt{font-size:14px;color:#1F3864;font-weight:700}
+#cx,#exm{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
+#cx .bx,#exm .bx{max-width:420px;margin:60px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
 #cx h3{margin:0 0 6px;font-size:20px;color:#b42318}
 #cx .who{font-weight:700;font-size:17px;margin-bottom:10px}
 #cx ol{margin:8px 0 0;padding-left:20px}
 #cx .warn{margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500;font-size:14px}
 #cx .bb.r{background:#b42318;color:#fff}
-#cx .bb.g{background:#eef1f6;color:#1F3864}
+#cx .bb.g,#exm .bb.g{background:#eef1f6;color:#1F3864}
+#exm h3{margin:0 0 8px;font-size:20px;color:#1F3864}
 .done .chk{border-color:#b42318;color:#b42318;font-weight:700}
 </style>
 <script>
@@ -105,15 +122,26 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 
 <div id="inst" style="display:none;margin:16px 12px 0"><button id="instBtn" class="bb k" type="button" style="margin:0">홈 화면에 앱 설치</button></div>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
-<label class="bb s" style="margin:0;padding:22px 8px;font-size:19px" for="file">휴대폰 발송 파일 고르기</label>
+<div class="ptl">휴대폰 발송 파일 고르기</div>
+<button class="bb s main" id="goClose" type="button">마감금액 문자 발송<small>마감금액 파일 고르기 (엑셀 또는 휴대폰문자 파일)</small></button>
+<button class="bb w" id="goGroup" type="button" style="margin-top:12px">단체문자 발송<small>금액과 관계없이 거래처를 골라 보내기</small></button>
 <input id="file" type="file" accept=".xlsm,.xlsx,.html,.htm,text/html,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
 <div id="err" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500"></div>
+<button class="ex" id="exitBtn" type="button">앱 종료</button>
+</section>
+
+<section id="grp" style="display:none">
+<div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
+<div class="gbox"><h2>2. 보낼 문자 내용</h2><textarea id="gmsg"></textarea><div class="gtools"><button type="button" id="gname">거래처 이름 넣기</button><button type="button" id="gwho">담당자 이름 넣기</button></div><div class="gsrc" style="margin:8px 0 0">{거래처}·{담당자} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
+<div class="gbox" id="gpick" style="display:none"><h2>3. 보낼 거래처 고르기 <span class="gcnt" id="gcnt"></span></h2><div class="gtools" style="margin:0 0 6px"><button type="button" id="gall">전체 선택</button><button type="button" id="gnone">전체 해제</button></div><div id="glist"></div></div>
+<button class="bb s main" id="gready" type="button">선택한 거래처에 보내기</button>
+<button class="ex" id="ghome" type="button">처음 화면으로</button>
 </section>
 
 <div class="bulk" id="bulk" style="display:none"><h2>한 번에 이어서 보내기</h2><p>단추를 누를 때마다 아직 안 보낸 다음 거래처가 열립니다. 전송 → 뒤로 가기 → 다시 이 단추를 누르세요.</p><a class="bb s" id="bs" href="#"></a><button class="bb k" id="bk" type="button"></button></div>
 <div id="list"></div>
 <details id="badbox" class="help" style="display:none"><summary style="color:#8a4500;font-weight:700"></summary><div id="bad" style="margin-top:8px;font-size:14px;line-height:1.7"></div></details>
-<footer id="foot" style="display:none"><button id="other" type="button">다른 파일 고르기</button> <button id="reset" type="button">보냄 표시 모두 지우기</button></footer>
+<footer id="foot" style="display:none"><button id="home" type="button">처음 화면</button> <button id="other" type="button">다른 파일 고르기</button> <button id="reset" type="button">보냄 표시 모두 지우기</button></footer>
 <div id="instGuide" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.6);padding:20px;overflow:auto">
 <div style="max-width:420px;margin:40px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6">
 <b style="font-size:19px;color:#1F3864">홈 화면에 앱 설치하기</b>
@@ -128,6 +156,12 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div id="cxBody"></div>
 <a class="bb r" id="cxYes" href="#">예, 보낸 문자 취소하기</a>
 <button class="bb g" id="cxNo" type="button">아니요</button>
+</div></div>
+<div id="exm" role="dialog" aria-modal="true"><div class="bx">
+<h3>앱을 종료하시겠습니까?</h3>
+<div style="color:#5f6773">보냄 표시는 그대로 남아 다음에 열어도 이어서 보낼 수 있습니다.</div>
+<button class="bb s" id="exYes" type="button" style="margin-top:16px">예, 종료</button>
+<button class="bb g" id="exNo" type="button">아니요</button>
 </div></div>
 <div id="toast" role="status"></div>
 <noscript><div class="help" style="background:#fff4e5;color:#8a4500"><b>이 앱에서는 동작하지 않습니다.</b> 파일을 다시 누르고 <b>크롬</b>으로 여세요.</div></noscript>
@@ -282,6 +316,20 @@ function build(cells) {
   return { ok, bad, month };
 }
 
+function vendorsFromCells(cells) {
+  const out = []; let last = 12;
+  for (const k in cells) { const m = /^[A-J](\d+)$/.exec(k); if (m && +m[1] > last) last = +m[1]; }
+  for (let r = 12; r <= last; r++) {
+    const name = String(cells["B" + r] == null ? "" : cells["B" + r]).trim();
+    const p = cleanPhone(cells["D" + r]);
+    if (!name && !p) continue;
+    const kk = isKakao(cells["H" + r]);
+    if (!kk && !validPhone(p)) continue;
+    out.push({ n: name || fmtPhone(p), who: String(cells["C" + r] || "").trim(), p, ph: fmtPhone(p), k: kk ? 1 : 0 });
+  }
+  return out;
+}
+
 // ---------------- 화면 ----------------
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -376,22 +424,25 @@ $("cxYes").addEventListener("click", () => { const i = cxI; if (i >= 0) { delete
 $("bs").addEventListener("click", function (e) { const i = +this.dataset.n; if (i < 0) { e.preventDefault(); return; } st[i] = 1; save(); setTimeout(paint, 400); });
 $("bk").addEventListener("click", function () { const i = +this.dataset.n; if (i >= 0) kakaoSend(i); });
 $("reset").addEventListener("click", () => { let ok = true; try { ok = confirm("보냄 표시를 모두 지울까요?"); } catch (e) {} if (ok) { st = {}; save(); paint(); } });
-$("other").addEventListener("click", () => { $("file").value = ""; $("file").click(); });
+$("other").addEventListener("click", () => { if (MODE === "grp") { showGroup(); return; } $("file").value = ""; $("file").click(); });
+$("home").addEventListener("click", showHome);
 
 $("file").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; if (!f) return;
+  if (MODE === "grp") { loadVendors(f); return; }
   const err = $("err"); err.style.display = "none";
   try {
     $("meta").textContent = "읽는 중...";
     const isHtml = /\.html?$/i.test(f.name) || f.type === "text/html";
-    const r = isHtml ? await readPhoneFile(f) : build(await readList(f));
+    let LC = null; const r = isHtml ? await readPhoneFile(f) : build(LC = await readList(f)); LASTCELLS = LC;
     DATA = r.ok;
     KEY = "smsapp:" + f.name + ":" + r.month + ":" + DATA.map(d => d.p + d.a).join("|").length;
     try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) { st = {}; }
+    if (!isHtml) { try { const v = vendorsFromCells(LASTCELLS); if (v.length) localStorage.setItem("smsapp:vendors", JSON.stringify({ f: f.name, v })); } catch (x) {} }
     const total = DATA.reduce((t, d) => t + (d.av || 0), 0);
     $("ttl").innerHTML = esc((r.month ? r.month + " " : "") + "마감금액 확인 문자") + '<span class="tsum">총 ' + esc(fmtAmt(total)) + '원</span>';
     $("meta").textContent = f.name + " · 보낼 곳 " + DATA.length + "곳 (문자 " + DATA.filter(d => !d.k).length + " · 카톡 " + DATA.filter(d => d.k).length + ")";
-    $("pick").style.display = "none"; $("bulk").style.display = DATA.length ? "block" : "none"; $("foot").style.display = "block";
+    $("other").textContent = "다른 파일 고르기"; screen("list");
     const bb = $("badbox");
     if (r.bad.length) { bb.style.display = "block"; bb.querySelector("summary").textContent = "확인 필요 " + r.bad.length + "곳 (보내지 않음)"; $("bad").innerHTML = r.bad.map(b => esc(b.n) + " — " + esc(b.why)).join("<br>"); }
     else bb.style.display = "none";
@@ -404,9 +455,117 @@ $("file").addEventListener("change", async e => {
     $("pick").style.display = "block";
   }
 });
+// ---------------- 화면 바꾸기 ----------------
+let isStandalone = false;
+let MODE = "close", LASTCELLS = null, VEND = [], VSEL = {};
+const GMSG_KEY = "smsapp:grpmsg";
+const DEF_MSG = "안녕하세요\n하이트진로 청주공장 조성형과장 입니다.\n\n";
+function screen(which) {
+  $("pick").style.display = which === "home" ? "block" : "none";
+  $("inst").style.display = which === "home" && !isStandalone ? "block" : "none";
+  $("grp").style.display = which === "grp" ? "block" : "none";
+  const list = which === "list";
+  $("bulk").style.display = list && DATA.length ? "block" : "none";
+  $("list").style.display = list ? "block" : "none";
+  $("foot").style.display = list ? "block" : "none";
+  if (!list) $("badbox").style.display = "none";
+  window.scrollTo(0, 0);
+}
+function showHome() {
+  MODE = "close"; screen("home");
+  $("ttl").textContent = "마감금액 문자 발송 앱"; $("meta").textContent = "보낼 방법을 고르세요";
+  $("dn").textContent = 0; $("tot2").textContent = 0; $("bar").style.width = "0%";
+}
+function showGroup() {
+  MODE = "grp"; screen("grp");
+  $("ttl").textContent = "단체문자 발송"; $("meta").textContent = "명단·문자 내용·거래처를 고르세요";
+  $("dn").textContent = 0; $("tot2").textContent = 0; $("bar").style.width = "0%";
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("smsapp:vendors") || "null"); } catch (x) {}
+  if (saved && saved.v && saved.v.length && !VEND.length) { VEND = saved.v; VSRC = saved.f; }
+  if (!$("gmsg").value) { let m = null; try { m = localStorage.getItem(GMSG_KEY); } catch (x) {} $("gmsg").value = m || DEF_MSG; }
+  drawVendors();
+}
+let VSRC = "";
+function drawVendors() {
+  $("gsrc").innerHTML = VEND.length ? "저장된 명단: <b>" + esc(VSRC) + "</b> · " + VEND.length + "곳" : "아직 명단이 없습니다. 아래 단추로 엑셀 파일을 골라 주세요.";
+  $("gfile").firstChild.textContent = VEND.length ? "다른 명단 파일 고르기" : "명단 파일 고르기";
+  $("gpick").style.display = VEND.length ? "block" : "none";
+  $("glist").innerHTML = VEND.map((v, i) => '<label class="vrow"><input type="checkbox" data-v="' + i + '"' + (VSEL[i] ? " checked" : "") + '><span><span class="vn">' + esc(v.n) + (v.k ? '<span class="ktag">카톡</span>' : '') + '</span><br><span class="vp">' + esc(v.ph) + (v.who ? ' · 담당 ' + esc(v.who) : '') + '</span></span></label>').join("");
+  countSel();
+}
+function countSel() {
+  const n = VEND.filter((v, i) => VSEL[i]).length;
+  $("gcnt").textContent = n + " / " + VEND.length + "곳";
+  $("gready").innerHTML = "선택한 거래처에 보내기<small>" + n + "곳 선택됨</small>";
+}
+async function loadVendors(f) {
+  try {
+    const isHtml = /\.html?$/i.test(f.name) || f.type === "text/html";
+    let v;
+    if (isHtml) v = (await readPhoneFile(f)).ok.map(d => ({ n: d.n, who: d.who, p: d.p, ph: d.ph, k: d.k }));
+    else v = vendorsFromCells(await readList(f));
+    if (!v.length) throw new Error("이 파일에서 보낼 수 있는 거래처를 찾지 못했습니다.");
+    VEND = v; VSRC = f.name; VSEL = {};
+    try { localStorage.setItem("smsapp:vendors", JSON.stringify({ f: f.name, v })); } catch (x) {}
+    drawVendors(); toast("거래처 " + v.length + "곳을 불러왔습니다.");
+  } catch (x) { toast(x.message || "파일을 읽지 못했습니다."); }
+}
+$("goClose").addEventListener("click", () => { MODE = "close"; $("err").style.display = "none"; $("file").value = ""; $("file").click(); });
+$("goGroup").addEventListener("click", showGroup);
+$("ghome").addEventListener("click", showHome);
+$("gfile").addEventListener("click", () => { MODE = "grp"; $("file").value = ""; $("file").click(); });
+$("glist").addEventListener("change", e => { const t = e.target; if (t.dataset.v == null) return; if (t.checked) VSEL[t.dataset.v] = 1; else delete VSEL[t.dataset.v]; countSel(); });
+$("gall").addEventListener("click", () => { VEND.forEach((v, i) => VSEL[i] = 1); drawVendors(); });
+$("gnone").addEventListener("click", () => { VSEL = {}; drawVendors(); });
+function insertAt(tag) { const ta = $("gmsg"); const a = ta.selectionStart || ta.value.length, b = ta.selectionEnd || a; ta.value = ta.value.slice(0, a) + tag + ta.value.slice(b); ta.focus(); ta.selectionStart = ta.selectionEnd = a + tag.length; try { localStorage.setItem(GMSG_KEY, ta.value); } catch (x) {} }
+$("gname").addEventListener("click", () => insertAt("{거래처}"));
+$("gwho").addEventListener("click", () => insertAt("{담당자}"));
+$("gmsg").addEventListener("input", () => { try { localStorage.setItem(GMSG_KEY, $("gmsg").value); } catch (x) {} });
+$("gready").addEventListener("click", () => {
+  const msg = $("gmsg").value.trim();
+  const sel = VEND.filter((v, i) => VSEL[i]);
+  if (!VEND.length) { toast("먼저 명단 파일을 골라 주세요."); return; }
+  if (!msg || msg === DEF_MSG.trim()) { toast("보낼 문자 내용을 써 주세요."); $("gmsg").focus(); return; }
+  if (!sel.length) { toast("보낼 거래처를 1곳 이상 골라 주세요."); return; }
+  DATA = sel.map(v => ({ n: v.n, who: v.who, p: v.p, ph: v.ph, a: "", av: 0, k: v.k, m: msg.split("{거래처}").join(v.n).split("{담당자}님").join(/님$/.test(v.who || "") ? v.who : (v.who || "") + "님").split("{담당자}").join(v.who || "") }));
+  let h = 0; const key = msg + DATA.map(d => d.p).join(","); for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
+  KEY = "smsapp:grp:" + h;
+  try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) { st = {}; }
+  $("ttl").textContent = "단체문자 발송";
+  $("meta").textContent = "보낼 곳 " + DATA.length + "곳 (문자 " + DATA.filter(d => !d.k).length + " · 카톡 " + DATA.filter(d => d.k).length + ")";
+  $("other").textContent = "거래처·내용 다시 고르기";
+  screen("list"); render();
+});
+
+// ---------------- 종료 확인 (뒤로 가기) ----------------
+const guarded = () => history.state && history.state.g;
+function guard() { if (!guarded()) try { history.pushState({ g: 1 }, ""); } catch (x) {} }
+const anyOpen = () => ["cx", "instGuide", "exm"].find(id => $(id).style.display === "block");
+function openExit() { $("exm").style.display = "block"; }
+window.addEventListener("popstate", () => {
+  const m = anyOpen();
+  if (m) { if (m === "cx") closeCancel(); else $(m).style.display = "none"; if (m !== "exm") guard(); else guard(); return; }
+  if ($("pick").style.display === "none") { showHome(); guard(); return; }
+  openExit();
+});
+document.addEventListener("pointerdown", guard, true);
+guard();
+$("exitBtn").addEventListener("click", openExit);
+$("exNo").addEventListener("click", () => { $("exm").style.display = "none"; guard(); });
+$("exYes").addEventListener("click", () => {
+  $("exm").style.display = "none";
+  document.removeEventListener("pointerdown", guard, true);
+  try { window.close(); } catch (x) {}
+  setTimeout(() => {
+    if (guarded()) history.back();
+    toast("뒤로 가기를 한 번 더 누르면 앱이 닫힙니다.");
+    setTimeout(() => document.addEventListener("pointerdown", guard, true), 4000);
+  }, 300);
+});
+
 // ---------------- 홈 화면 설치 ----------------
-const isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
-if (!isStandalone) $("inst").style.display = "block";
+isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+showHome();
 $("instBtn").addEventListener("click", async () => {
   const ev = window.__bip;
   if (ev) {
