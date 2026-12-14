@@ -93,6 +93,9 @@ footer button{margin:4px}
 #cx .warn{margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500;font-size:14px}
 #cx .bb.r{background:#b42318;color:#fff}
 #cx .bb.g,#exm .bb.g{background:#eef1f6;color:#1F3864}
+#bye{display:none;position:fixed;inset:0;z-index:80;background:#1F3864;color:#fff;text-align:center;padding:30vh 24px 0;font-size:17px;line-height:1.7}
+#bye b{display:block;font-size:24px;margin-bottom:14px}
+#bye .key{display:inline-block;margin:18px 0 8px;width:64px;height:64px;border-radius:50%;background:#FEE500;color:#1F3864;font-size:34px;font-weight:800;line-height:64px}
 #exm h3{margin:0 0 8px;font-size:20px;color:#1F3864}
 .done .chk{border-color:#b42318;color:#b42318;font-weight:700}
 </style>
@@ -163,6 +166,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <button class="bb s" id="exYes" type="button" style="margin-top:16px">예, 종료</button>
 <button class="bb g" id="exNo" type="button">아니요</button>
 </div></div>
+<div id="bye"><b>앱을 종료했습니다</b>휴대폰 아래쪽 <b style="display:inline;font-size:inherit">뒤로 가기</b>를 한 번 누르면<br>앱 창이 닫힙니다.<br><span class="key">◁</span><br><span style="font-size:14px;opacity:.8">다시 쓰려면 화면을 누르세요.</span></div>
 <div id="toast" role="status"></div>
 <noscript><div class="help" style="background:#fff4e5;color:#8a4500"><b>이 앱에서는 동작하지 않습니다.</b> 파일을 다시 누르고 <b>크롬</b>으로 여세요.</div></noscript>
 
@@ -568,12 +572,11 @@ $("exYes").addEventListener("click", () => {
   exiting = true;
   try { window.close(); } catch (x) {}
   const d = depth();
-  setTimeout(() => {
-    if (d > 0) history.go(-d);
-    toast("뒤로 가기를 한 번 더 누르면 앱이 닫힙니다.");
-    setTimeout(() => { exiting = false; }, 5000);
-  }, 300);
+  if (d > 0) history.go(-d);
+  setTimeout(() => { $("bye").style.display = "block"; }, 150);
 });
+$("bye").addEventListener("click", () => { $("bye").style.display = "none"; exiting = false; showHome(); });
+window.addEventListener("pagehide", () => { exiting = false; });
 
 // ---------------- 홈 화면 설치 ----------------
 isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
