@@ -69,6 +69,15 @@ header{border-radius:0 0 18px 18px}
 .card{border-radius:16px;box-shadow:0 1px 4px rgba(15,35,70,.05)}
 label.bb{box-sizing:border-box}
 footer button{margin:4px}
+#cx{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
+#cx .bx{max-width:420px;margin:60px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
+#cx h3{margin:0 0 6px;font-size:20px;color:#b42318}
+#cx .who{font-weight:700;font-size:17px;margin-bottom:10px}
+#cx ol{margin:8px 0 0;padding-left:20px}
+#cx .warn{margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500;font-size:14px}
+#cx .bb.r{background:#b42318;color:#fff}
+#cx .bb.g{background:#eef1f6;color:#1F3864}
+.done .chk{border-color:#b42318;color:#b42318;font-weight:700}
 </style>
 <script>
 window.__bip = null;
@@ -112,6 +121,13 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><span style="flex:none;width:44px;height:44px;border-radius:12px;background:#EAF2FB;display:grid;place-items:center;font-size:20px">📲</span><div><b>2.</b> 메뉴에서 <b>'앱 설치'</b> 또는 <b>'홈 화면에 추가'</b>를 누릅니다.</div></div>
 <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><span style="flex:none;width:44px;height:44px;border-radius:12px;background:#1F3864;display:grid;place-items:center;color:#fff;font-weight:800">✓</span><div><b>3.</b> <b>설치</b>(또는 <b>추가</b>)를 누르면 홈 화면에 <b>'마감문자'</b> 아이콘이 생깁니다.</div></div>
 <button id="instClose" class="bb s" type="button" style="margin-top:18px">확인</button>
+</div></div>
+<div id="cx" role="dialog" aria-modal="true"><div class="bx">
+<h3>정말 취소하시겠습니까?</h3>
+<div class="who" id="cxWho"></div>
+<div id="cxBody"></div>
+<a class="bb r" id="cxYes" href="#">예, 보낸 문자 취소하기</a>
+<button class="bb g" id="cxNo" type="button">아니요</button>
 </div></div>
 <div id="toast" role="status"></div>
 <noscript><div class="help" style="background:#fff4e5;color:#8a4500"><b>이 앱에서는 동작하지 않습니다.</b> 파일을 다시 누르고 <b>크롬</b>으로 여세요.</div></noscript>
@@ -337,9 +353,26 @@ $("list").addEventListener("click", e => {
   const i = +t.dataset.i;
   if (t.classList.contains("kk")) kakaoSend(i);
   else if (t.classList.contains("send")) { st[i] = 1; save(); setTimeout(paint, 400); }
-  else if (t.classList.contains("chk")) { if (st[i]) delete st[i]; else st[i] = 1; save(); paint(); }
+  else if (t.classList.contains("chk")) { if (st[i]) openCancel(i); else { st[i] = 1; save(); paint(); } }
   else if (t.classList.contains("copy")) copyText(DATA[i].m, ok => { t.textContent = ok ? "복사되었습니다" : "길게 눌러 복사하세요"; setTimeout(() => t.textContent = "내용 복사", 2500); });
 });
+let cxI = -1;
+function openCancel(i) {
+  const d = DATA[i]; cxI = i;
+  $("cxWho").textContent = d.n + (d.ph ? " (" + d.ph + ")" : "");
+  if (d.k) {
+    $("cxBody").innerHTML = "<b>'예'</b>를 누르면 보냄 표시를 지우고 <b>카카오톡</b>을 엽니다.<ol><li>이 거래처 대화방에 들어갑니다.</li><li>보낸 말풍선을 <b>길게 누릅니다</b>.</li><li><b>삭제 → 모두에게서 삭제</b>를 누릅니다.</li></ol><div class='warn'>보낸 뒤 <b>24시간 안</b>에만 상대방 화면에서도 지워집니다. 이미 읽었을 수는 있습니다.</div>";
+    $("cxYes").href = "intent://main#Intent;scheme=kakaotalk;package=com.kakao.talk;end";
+  } else {
+    $("cxBody").innerHTML = "<b>'예'</b>를 누르면 보냄 표시를 지우고 <b>메시지 앱의 이 거래처 대화방</b>을 엽니다.<ol><li>보낸 문자를 <b>길게 누릅니다</b>.</li><li><b>보내기 취소</b>를 누릅니다.</li></ol><div class='warn'>보낸 뒤 <b>5분 안</b>, 말풍선이 <b>파란색(채팅+)</b>일 때만 상대방에게서도 취소됩니다. 일반 문자는 상대방 휴대폰에 그대로 남습니다.</div>";
+    $("cxYes").href = "sms:" + d.p;
+  }
+  $("cx").style.display = "block";
+}
+function closeCancel() { $("cx").style.display = "none"; cxI = -1; }
+$("cxNo").addEventListener("click", closeCancel);
+$("cx").addEventListener("click", e => { if (e.target.id === "cx") closeCancel(); });
+$("cxYes").addEventListener("click", () => { const i = cxI; if (i >= 0) { delete st[i]; save(); paint(); toast(DATA[i].n + " 보냄 표시를 지웠습니다. 열린 화면에서 보낸 문자를 취소하세요."); } setTimeout(closeCancel, 300); });
 $("bs").addEventListener("click", function (e) { const i = +this.dataset.n; if (i < 0) { e.preventDefault(); return; } st[i] = 1; save(); setTimeout(paint, 400); });
 $("bk").addEventListener("click", function () { const i = +this.dataset.n; if (i >= 0) kakaoSend(i); });
 $("reset").addEventListener("click", () => { let ok = true; try { ok = confirm("보냄 표시를 모두 지울까요?"); } catch (e) {} if (ok) { st = {}; save(); paint(); } });
