@@ -73,19 +73,14 @@ footer button{margin:4px}
 <script>
 (function () {
   var ua = navigator.userAgent || "";
-  if (!/KAKAOTALK/i.test(ua)) return;
+  var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+  if (standalone) return;
   var url = location.href.split("#")[0];
-  var chrome = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end";
-  var ext = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url);
-  function show() {
-    var b = document.getElementById("kakaoOut");
-    if (!b) return;
-    b.style.display = "block";
-    var a = document.getElementById("toChrome");
-    a.href = /android/i.test(ua) ? chrome : ext;
-  }
-  function go() { show(); setTimeout(function () { try { location.href = ext; } catch (e) {} }, 400); }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+  var inKakao = /KAKAOTALK/i.test(ua);
+  var inApp = inKakao || /NAVER\(inapp|Line\/|Instagram|FBAN|FBAV|DaumApps|BAND\/|everytimeApp|; wv\)/i.test(ua);
+  if (!inApp) return;
+  if (inKakao) { location.replace("kakaotalk://web/openExternal?url=" + encodeURIComponent(url)); return; }
+  if (/android/i.test(ua)) location.replace("intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end");
 })();
 </script>
 </head>
@@ -97,26 +92,11 @@ footer button{margin:4px}
 <div class="cnt">보낸 곳 <b id="dn">0</b> / <span id="tot2">0</span></div>
 </header>
 
-<div id="kakaoOut" style="display:none;margin:16px 12px 0;padding:16px;background:#FEE500;border-radius:16px;color:#3a1d1d;line-height:1.6">
-<b style="font-size:17px">카카오톡 안에서 열렸습니다</b><br>
-앱으로 설치하려면 <b>크롬</b>으로 열어야 합니다.
-<a id="toChrome" class="bb s" href="#">크롬으로 열기</a>
-<div style="font-size:13px;margin-top:8px">안 열리면: 오른쪽 아래(또는 위) <b>⋮</b> 단추 → <b>다른 브라우저로 열기</b>를 누르세요.</div>
-</div>
-<div id="inst" class="help" style="display:none;margin-top:16px;border:2px solid #FEE500;border-radius:16px"><b style="color:#1F3864">홈 화면에 앱으로 설치하기</b><br><span style="font-size:14px;color:#5f6773">설치하면 홈 화면 아이콘으로 바로 열 수 있습니다.</span><button id="instBtn" class="bb k" type="button">홈 화면에 설치</button></div>
-<section id="pick" class="help">
-<div class="hero"><span class="ico"><i></i></span><div><b style="font-size:18px;color:#1F3864">휴대폰 발송 파일을 골라 주세요</b><br><span style="font-size:14px;color:#5f6773">휴대폰문자_○월.html</span></div></div>
-<label class="bb s" style="margin-top:12px" for="file">휴대폰 발송 파일 고르기<small>다운로드 폴더에서 휴대폰문자_○월.html</small></label>
+<div id="inst" style="display:none;margin:16px 12px 0"><button id="instBtn" class="bb k" type="button" style="margin:0">홈 화면에 앱 설치</button></div>
+<section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
+<label class="bb s" style="margin:0;padding:22px 8px;font-size:19px" for="file">휴대폰 발송 파일 고르기</label>
 <input id="file" type="file" accept=".xlsm,.xlsx,.html,.htm,text/html,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
 <div id="err" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500"></div>
-<ol class="steps">
-<li>PC 엑셀에서 <b>① 리포트에서 금액 가져오기</b></li>
-<li><b>③ 휴대폰 발송 파일 만들기</b> → 휴대폰문자_○월.html 생김</li>
-<li>그 파일을 PC 카카오톡 <b>나와의 채팅</b>으로 보내기</li>
-<li>휴대폰 카카오톡에서 파일을 눌러 <b>저장</b></li>
-<li>위 <b>휴대폰 발송 파일 고르기</b> → 다운로드(Download) 폴더에서 고르기</li>
-</ol>
-<div style="margin-top:10px;font-size:13px;color:#5f6773;line-height:1.55">※ 엑셀 파일(.xlsm)을 골라도 읽을 수 있습니다.</div>
 </section>
 
 <div class="bulk" id="bulk" style="display:none"><h2>한 번에 이어서 보내기</h2><p>단추를 누를 때마다 아직 안 보낸 다음 거래처가 열립니다. 전송 → 뒤로 가기 → 다시 이 단추를 누르세요.</p><a class="bb s" id="bs" href="#"></a><button class="bb k" id="bk" type="button"></button></div>
