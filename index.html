@@ -70,6 +70,24 @@ header{border-radius:0 0 18px 18px}
 label.bb{box-sizing:border-box}
 footer button{margin:4px}
 </style>
+<script>
+(function () {
+  var ua = navigator.userAgent || "";
+  if (!/KAKAOTALK/i.test(ua)) return;
+  var url = location.href.split("#")[0];
+  var chrome = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end";
+  var ext = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url);
+  function show() {
+    var b = document.getElementById("kakaoOut");
+    if (!b) return;
+    b.style.display = "block";
+    var a = document.getElementById("toChrome");
+    a.href = /android/i.test(ua) ? chrome : ext;
+  }
+  function go() { show(); setTimeout(function () { try { location.href = ext; } catch (e) {} }, 400); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go); else go();
+})();
+</script>
 </head>
 <body>
 <header>
@@ -79,6 +97,12 @@ footer button{margin:4px}
 <div class="cnt">보낸 곳 <b id="dn">0</b> / <span id="tot2">0</span></div>
 </header>
 
+<div id="kakaoOut" style="display:none;margin:16px 12px 0;padding:16px;background:#FEE500;border-radius:16px;color:#3a1d1d;line-height:1.6">
+<b style="font-size:17px">카카오톡 안에서 열렸습니다</b><br>
+앱으로 설치하려면 <b>크롬</b>으로 열어야 합니다.
+<a id="toChrome" class="bb s" href="#">크롬으로 열기</a>
+<div style="font-size:13px;margin-top:8px">안 열리면: 오른쪽 아래(또는 위) <b>⋮</b> 단추 → <b>다른 브라우저로 열기</b>를 누르세요.</div>
+</div>
 <div id="inst" class="help" style="display:none;margin-top:16px;border:2px solid #FEE500;border-radius:16px"><b style="color:#1F3864">홈 화면에 앱으로 설치하기</b><br><span style="font-size:14px;color:#5f6773">설치하면 홈 화면 아이콘으로 바로 열 수 있습니다.</span><button id="instBtn" class="bb k" type="button">홈 화면에 설치</button></div>
 <section id="pick" class="help">
 <div class="hero"><span class="ico"><i></i></span><div><b style="font-size:18px;color:#1F3864">휴대폰 발송 파일을 골라 주세요</b><br><span style="font-size:14px;color:#5f6773">휴대폰문자_○월.html</span></div></div>
