@@ -1,0 +1,16 @@
+{
+  "name": "마감금액 문자 발송",
+  "short_name": "마감문자",
+  "description": "엑셀 파일을 골라 거래처에 마감금액 확인 문자와 카톡을 보내는 앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef1f6",
+  "theme_color": "#1F3864",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

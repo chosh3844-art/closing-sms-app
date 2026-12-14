@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1F3864">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>마감금액 문자 발송 앱</title>
+<style>
+:root{--navy:#1F3864;--ink:#1b1f24;--mut:#5f6773;--bg:#eef1f6;--line:#d6dce6;--ok:#0a6b37;--okbg:#e2f3e9;--okline:#9ccfb2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo",sans-serif;-webkit-text-size-adjust:100%}
+header{background:var(--navy);color:#fff;padding:16px 16px 14px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+h1{margin:0;font-size:21px;line-height:1.3}
+.sub{opacity:.85;font-size:14px;margin-top:2px}
+.bar{height:10px;background:rgba(255,255,255,.25);border-radius:6px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#7fd1a8;transition:width .3s}
+.cnt{font-size:16px;margin-top:6px}
+.help{margin:12px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:15px;line-height:1.65}
+.card{margin:10px 12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.card.done{background:var(--okbg);border-color:var(--okline)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.nm{font-weight:700;font-size:19px}
+.no{color:var(--mut);font-size:15px;white-space:nowrap}
+.info{color:var(--mut);font-size:15px;margin:2px 0 10px}
+.amt{color:var(--ink);font-weight:700;white-space:nowrap}
+.tag{color:var(--ok);font-weight:700;margin-left:6px;white-space:nowrap}
+.row{display:flex;gap:8px}
+.send{flex:1;display:block;text-align:center;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:14px 8px;border-radius:10px}
+.done .send{background:#4f8a69}
+.send.kk{background:#FEE500;color:#3a1d1d;border:0;font-family:inherit;cursor:pointer}
+.done .send.kk{background:#e9dd7a}
+.khint{font-size:13px;color:#7a5b00;margin:-4px 0 8px}
+.ktag{display:inline-block;font-size:12px;font-weight:700;color:#3a1d1d;background:#FEE500;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.bulk{margin:12px;padding:12px;background:#fff;border:2px solid #1F3864;border-radius:14px}
+.bulk h2{margin:0 0 4px;font-size:16px;color:#1F3864}
+.bulk p{margin:0 0 10px;font-size:13px;color:#5f6773;line-height:1.5}
+.bb{display:block;width:100%;text-align:center;text-decoration:none;font-family:inherit;font-weight:800;font-size:17px;line-height:1.35;padding:14px 8px;border-radius:12px;border:0;margin-top:8px;cursor:pointer}
+.bb.s{background:#1F3864;color:#fff}
+.bb.k{background:#FEE500;color:#3a1d1d}
+.bb.off{background:#d9dee7;color:#6b7280;pointer-events:none}
+.bb small{display:block;font-weight:500;font-size:13px;opacity:.9}
+#toast{position:fixed;left:12px;right:12px;bottom:18px;background:#1b1f24;color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+#toast.on{opacity:1}
+.chk{flex:none;width:92px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;font-family:inherit;font-size:15px;line-height:1.3;padding:6px}
+details{margin-top:10px;font-size:15px}
+summary{color:var(--navy);padding:6px 0;cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-all;background:#f6f7f9;border:1px solid #e6e9ef;border-radius:8px;padding:10px;margin:6px 0;font-family:inherit;font-size:15px;line-height:1.55}
+.copy{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 14px;font-family:inherit;font-size:15px}
+.empty{margin:30px 16px;text-align:center;color:var(--mut)}
+footer{margin:18px 12px 48px;text-align:center}
+footer button{border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:10px;padding:11px 16px;font-family:inherit;font-size:15px}
+
+body{max-width:560px;margin:0 auto;background:#eef1f6}
+header{border-radius:0 0 18px 18px}
+#ttl{font-size:22px;letter-spacing:-.02em;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.tsum{display:inline-block;margin:0;padding:1px 10px;border-radius:20px;background:#FEE500;color:#1F3864;font-size:17px;font-weight:800;white-space:nowrap;vertical-align:2px}
+#pick{margin-top:16px;padding:18px 16px;border-radius:16px;box-shadow:0 2px 10px rgba(15,35,70,.06)}
+#pick .hero{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+#pick .ico{flex:none;width:54px;height:54px;border-radius:16px;background:#1F3864;display:grid;place-items:center}
+#pick .ico i{display:block;width:22px;height:30px;border-radius:4px;background:#fff;position:relative}
+#pick .ico i::after{content:"";position:absolute;left:5px;right:5px;top:7px;height:2px;background:#1F3864;box-shadow:0 5px 0 #1F3864,0 10px 0 #1F3864}
+#pick .steps{margin:14px 0 0;padding:0;list-style:none;counter-reset:s}
+#pick .steps li{counter-increment:s;position:relative;padding:6px 0 6px 34px;font-size:14px;color:#33404f;line-height:1.5}
+#pick .steps li::before{content:counter(s);position:absolute;left:0;top:5px;width:24px;height:24px;border-radius:50%;background:#EAF2FB;color:#1F3864;font-weight:700;font-size:13px;display:grid;place-items:center}
+.bulk{border:0;box-shadow:0 2px 10px rgba(15,35,70,.08);border-radius:16px}
+.card{border-radius:16px;box-shadow:0 1px 4px rgba(15,35,70,.05)}
+label.bb{box-sizing:border-box}
+footer button{margin:4px}
+</style>
+</head>
+<body>
+<header>
+<h1 id="ttl">마감금액 문자 발송 앱</h1>
+<div class="sub" id="meta">파일을 고르면 거래처 목록이 나옵니다</div>
+<div class="bar"><i id="bar"></i></div>
+<div class="cnt">보낸 곳 <b id="dn">0</b> / <span id="tot2">0</span></div>
+</header>
+
+<div id="inst" class="help" style="display:none;margin-top:16px;border:2px solid #FEE500;border-radius:16px"><b style="color:#1F3864">홈 화면에 앱으로 설치하기</b><br><span style="font-size:14px;color:#5f6773">설치하면 홈 화면 아이콘으로 바로 열 수 있습니다.</span><button id="instBtn" class="bb k" type="button">홈 화면에 설치</button></div>
+<section id="pick" class="help">
+<div class="hero"><span class="ico"><i></i></span><div><b style="font-size:18px;color:#1F3864">휴대폰 발송 파일을 골라 주세요</b><br><span style="font-size:14px;color:#5f6773">휴대폰문자_○월.html</span></div></div>
+<label class="bb s" style="margin-top:12px" for="file">휴대폰 발송 파일 고르기<small>다운로드 폴더에서 휴대폰문자_○월.html</small></label>
+<input id="file" type="file" accept=".xlsm,.xlsx,.html,.htm,text/html,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
+<div id="err" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500"></div>
+<ol class="steps">
+<li>PC 엑셀에서 <b>① 리포트에서 금액 가져오기</b></li>
+<li><b>③ 휴대폰 발송 파일 만들기</b> → 휴대폰문자_○월.html 생김</li>
+<li>그 파일을 PC 카카오톡 <b>나와의 채팅</b>으로 보내기</li>
+<li>휴대폰 카카오톡에서 파일을 눌러 <b>저장</b></li>
+<li>위 <b>휴대폰 발송 파일 고르기</b> → 다운로드(Download) 폴더에서 고르기</li>
+</ol>
+<div style="margin-top:10px;font-size:13px;color:#5f6773;line-height:1.55">※ 엑셀 파일(.xlsm)을 골라도 읽을 수 있습니다.</div>
+</section>
+
+<div class="bulk" id="bulk" style="display:none"><h2>한 번에 이어서 보내기</h2><p>단추를 누를 때마다 아직 안 보낸 다음 거래처가 열립니다. 전송 → 뒤로 가기 → 다시 이 단추를 누르세요.</p><a class="bb s" id="bs" href="#"></a><button class="bb k" id="bk" type="button"></button></div>
+<div id="list"></div>
+<details id="badbox" class="help" style="display:none"><summary style="color:#8a4500;font-weight:700"></summary><div id="bad" style="margin-top:8px;font-size:14px;line-height:1.7"></div></details>
+<footer id="foot" style="display:none"><button id="other" type="button">다른 파일 고르기</button> <button id="reset" type="button">보냄 표시 모두 지우기</button></footer>
+<div id="toast" role="status"></div>
+<noscript><div class="help" style="background:#fff4e5;color:#8a4500"><b>이 앱에서는 동작하지 않습니다.</b> 파일을 다시 누르고 <b>크롬</b>으로 여세요.</div></noscript>
+
+<script>
+{
+// ---------------- 엑셀(xlsx/xlsm) 읽기: 압축 풀기 + XML ----------------
+const u16 = (b, o) => b[o] | (b[o + 1] << 8);
+const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
+
+async function unzip(buf, want) {
+  const b = new Uint8Array(buf);
+  let e = -1;
+  for (let i = b.length - 22; i >= Math.max(0, b.length - 70000); i--) {
+    if (u32(b, i) === 0x06054b50) { e = i; break; }
+  }
+  if (e < 0) throw new Error("엑셀 파일(.xlsm)이나 휴대폰 발송 파일(.html)이 아닙니다. 다시 골라 주세요.");
+  const count = u16(b, e + 10);
+  let p = u32(b, e + 16);
+  const out = {};
+  const dec = new TextDecoder("utf-8");
+  for (let n = 0; n < count; n++) {
+    if (u32(b, p) !== 0x02014b50) break;
+    const method = u16(b, p + 10), csize = u32(b, p + 20);
+    const nlen = u16(b, p + 28), xlen = u16(b, p + 30), clen = u16(b, p + 32), loc = u32(b, p + 42);
+    const name = dec.decode(b.subarray(p + 46, p + 46 + nlen));
+    p += 46 + nlen + xlen + clen;
+    if (!want(name)) continue;
+    const start = loc + 30 + u16(b, loc + 26) + u16(b, loc + 28);
+    const raw = b.subarray(start, start + csize);
+    if (method === 0) { out[name] = dec.decode(raw); continue; }
+    if (method !== 8) continue;
+    if (typeof DecompressionStream === "undefined") throw new Error("이 브라우저는 엑셀 파일을 읽을 수 없습니다. 크롬으로 열어 주세요.");
+    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    out[name] = await new Response(stream).text();
+  }
+  return out;
+}
+
+const xml = s => new DOMParser().parseFromString(s, "application/xml");
+const tagAll = (node, name) => Array.from(node.getElementsByTagNameNS("*", name));
+const clean = s => String(s == null ? "" : s).replace(/_x000D_/g, "").replace(/\r\n?/g, "\n");
+
+async function readList(file) {
+  const buf = await file.arrayBuffer();
+  const files = await unzip(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(n));
+  if (!files["xl/workbook.xml"]) throw new Error("엑셀 파일 안을 읽지 못했습니다.");
+  const wb = xml(files["xl/workbook.xml"]);
+  const sheet = tagAll(wb, "sheet").find(s => s.getAttribute("name") === "발송명단");
+  if (!sheet) throw new Error("이 파일에는 '발송명단' 시트가 없습니다. 거래처 마감금액 문자발송 파일을 골라 주세요.");
+  const rid = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || sheet.getAttribute("r:id");
+  const rels = xml(files["xl/_rels/workbook.xml.rels"] || "<x/>");
+  const rel = tagAll(rels, "Relationship").find(r => r.getAttribute("Id") === rid);
+  let target = rel ? rel.getAttribute("Target") : "worksheets/sheet1.xml";
+  target = target.replace(/^\/?xl\//, "").replace(/^\//, "");
+  const sx = files["xl/" + target];
+  if (!sx) throw new Error("발송명단 시트를 읽지 못했습니다.");
+  const sst = files["xl/sharedStrings.xml"] ? tagAll(xml(files["xl/sharedStrings.xml"]), "si").map(si => clean(tagAll(si, "t").map(t => t.textContent).join(""))) : [];
+  const cells = {};
+  for (const c of tagAll(xml(sx), "c")) {
+    const ref = c.getAttribute("r"), t = c.getAttribute("t");
+    const v = tagAll(c, "v")[0];
+    let val = null;
+    if (t === "s") val = v ? sst[+v.textContent] : "";
+    else if (t === "inlineStr") val = clean(tagAll(c, "t").map(x => x.textContent).join(""));
+    else if (t === "str" || t === "e") val = v ? clean(v.textContent) : "";
+    else if (t === "b") val = v ? v.textContent === "1" : false;
+    else if (v) { const n = Number(v.textContent); val = isNaN(n) ? v.textContent : n; }
+    if (val !== null && val !== "") cells[ref] = val;
+  }
+  return cells;
+}
+
+// ---------------- 휴대폰 발송 파일(엑셀 ③ 버튼으로 만든 html) 읽기 ----------------
+async function readPhoneFile(f) {
+  const text = await f.text();
+  const m = /var\s+DATA\s*=\s*(\[[\s\S]*?\])\s*;\s*var\s+KEY/.exec(text);
+  if (!m) throw new Error("휴대폰 발송 파일이 아닙니다. 엑셀 ③ 버튼으로 만든 '휴대폰문자_○월.html' 파일을 골라 주세요.");
+  let arr;
+  try { arr = JSON.parse(m[1]); } catch (x) { throw new Error("휴대폰 발송 파일 내용을 읽지 못했습니다. 엑셀에서 ③ 버튼으로 다시 만들어 주세요."); }
+  const doc = new DOMParser().parseFromString(text, "text/html");
+  const month = (doc.title || "").replace(/\s*마감금액 문자\s*$/, "").trim();
+  const ok = arr.map(d => ({ n: d.n || "", who: d.who || "", p: d.p || "", ph: d.ph || "", a: d.a || "", av: amountOf(d.a) || 0, k: d.k ? 1 : 0, m: d.m || "" }));
+  return { ok, bad: [], month };
+}
+
+// ---------------- 엑셀 매크로와 같은 규칙으로 문자 만들기 ----------------
+const toDate = n => new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
+function dateText(v) {
+  if (v == null || v === "") return "";
+  if (typeof v === "number" && v > 20000 && v < 80000) { const d = toDate(v); return (d.getUTCMonth() + 1) + "월 " + d.getUTCDate() + "일"; }
+  return String(v).trim();
+}
+function monthText(v) {
+  if (v == null || v === "") return "";
+  const s = String(v).trim();
+  return /^\d+$/.test(s) ? s + "월" : s;
+}
+function amountOf(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number") return v;
+  let s = String(v).replace(/[원₩￦\\,\s ]|VAT|별도|포함/g, "");
+  if (/^\(.*\)$/.test(s)) s = "-" + s.slice(1, -1);
+  const n = Number(s);
+  return s !== "" && !isNaN(n) ? n : null;
+}
+const fmtAmt = n => Math.round(n).toLocaleString("ko-KR");
+function cleanPhone(v) {
+  if (v == null) return "";
+  let s = typeof v === "number" ? String(Math.round(v)) : String(v);
+  s = s.replace(/\D/g, "");
+  if ((s.length === 9 || s.length === 10) && s[0] !== "0") s = "0" + s;
+  return s;
+}
+const validPhone = s => (s[0] === "0" && s.length >= 9 && s.length <= 11) || (s[0] === "1" && s.length === 8);
+function fmtPhone(s) {
+  if (s.length === 11) return s.slice(0, 3) + "-" + s.slice(3, 7) + "-" + s.slice(7);
+  if (s.length === 10 && s.startsWith("02")) return "02-" + s.slice(2, 6) + "-" + s.slice(6);
+  if (s.length === 10) return s.slice(0, 3) + "-" + s.slice(3, 6) + "-" + s.slice(6);
+  if (s.length === 9 && s.startsWith("02")) return "02-" + s.slice(2, 5) + "-" + s.slice(5);
+  return s;
+}
+const isSkip = v => ["X", "×", "제외"].includes(String(v == null ? "" : v).trim().toUpperCase());
+const isKakao = v => /카톡|카카오/.test(String(v == null ? "" : v));
+
+function build(cells) {
+  const tpl = clean(cells.B5 || "");
+  const month = monthText(cells.B3);
+  const reqCommon = dateText(cells.E3);
+  const ok = [], bad = [];
+  let last = 12;
+  for (const k in cells) { const m = /^[A-J](\d+)$/.exec(k); if (m && +m[1] > last) last = +m[1]; }
+  for (let r = 12; r <= last; r++) {
+    const name = String(cells["B" + r] == null ? "" : cells["B" + r]).trim();
+    const phoneRaw = cells["D" + r];
+    if (!name && (phoneRaw == null || phoneRaw === "")) continue;
+    if (isSkip(cells["G" + r])) continue;
+    const kk = isKakao(cells["H" + r]);
+    const p = cleanPhone(phoneRaw);
+    const amt = amountOf(cells["E" + r]);
+    const req = dateText(cells["F" + r]) || reqCommon;
+    let why = "";
+    if (!kk && !validPhone(p)) why = "전화번호 오류";
+    else if (tpl.includes("{마감금액}") && (amt == null || amt <= 0)) why = "마감금액 없음";
+    else if (tpl.includes("{요청일}") && !req) why = "계산서 발행 요청일 없음";
+    if (why) { bad.push({ n: name || fmtPhone(p), why }); continue; }
+    const msg = tpl.split("{거래처}").join(name).split("{담당자}").join(String(cells["C" + r] || "").trim())
+      .split("{월}").join(month).split("{마감금액}").join(amt == null ? "" : fmtAmt(amt)).split("{요청일}").join(req);
+    ok.push({ n: name, who: String(cells["C" + r] || "").trim(), p, ph: fmtPhone(p), a: amt == null ? "" : fmtAmt(amt), av: amt == null ? 0 : amt, k: kk ? 1 : 0, m: msg });
+  }
+  if (!tpl) throw new Error("발송명단 B5 칸(문자 내용)이 비어 있습니다.");
+  return { ok, bad, month };
+}
+
+// ---------------- 화면 ----------------
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+let DATA = [], KEY = "", st = {};
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+let toastT = null;
+function toast(msg) { const el = $("toast"); el.textContent = msg; el.className = "on"; clearTimeout(toastT); toastT = setTimeout(() => el.className = "", 5000); }
+
+function render() {
+  $("list").innerHTML = DATA.map((d, i) => {
+    const href = "sms:" + d.p + "?body=" + encodeURIComponent(d.m);
+    return '<div class="card" id="c' + i + '">' +
+      '<div class="top"><span class="nm">' + esc(d.n) + (d.k ? '<span class="ktag">카톡</span>' : '') + '</span><span class="no">' + esc(d.ph) + '</span></div>' +
+      '<div class="info">' + (d.who ? '담당 ' + esc(d.who) + ' &middot; ' : '') + '<span class="amt">' + esc(d.a) + (d.a ? '원' : '') + '</span><span class="tag" id="t' + i + '"></span></div>' +
+      (d.k ? '<div class="khint">카카오톡에서 이 거래처 대화방을 고르세요</div>' : '') +
+      '<div class="row">' + (d.k ? '<button class="send kk" type="button" id="s' + i + '" data-i="' + i + '"></button>' : '<a class="send" id="s' + i + '" data-i="' + i + '" href="' + esc(href) + '"></a>') +
+      '<button class="chk" type="button" id="k' + i + '" data-i="' + i + '"></button></div>' +
+      '<details><summary>보낼 문자 내용 보기</summary><pre>' + esc(d.m) + '</pre><button class="copy" type="button" data-i="' + i + '">내용 복사</button></details></div>';
+  }).join("") || '<p class="empty">보낼 거래처가 없습니다.</p>';
+  $("tot2").textContent = DATA.length;
+  paint();
+}
+function nextIdx(kk) { return DATA.findIndex((d, i) => !!d.k === kk && !st[i]); }
+const leftCount = kk => DATA.filter((d, i) => !!d.k === kk && !st[i]).length;
+function setBtn(el, kk) {
+  const tot = DATA.filter(d => !!d.k === kk).length;
+  el.style.display = tot ? "block" : "none";
+  const i = nextIdx(kk), label = kk ? "카톡 이어 보내기" : "문자 이어 보내기";
+  el.dataset.n = i;
+  if (i < 0) { el.className = "bb off"; el.innerHTML = label + "<small>모두 보냈습니다</small>"; if (!kk) el.removeAttribute("href"); return; }
+  el.className = "bb " + (kk ? "k" : "s");
+  el.innerHTML = label + "<small>다음: " + esc(DATA[i].n) + " · 남은 " + leftCount(kk) + "곳</small>";
+  if (!kk) el.href = "sms:" + DATA[i].p + "?body=" + encodeURIComponent(DATA[i].m);
+}
+function paint() {
+  let n = 0;
+  DATA.forEach((d, i) => {
+    const on = !!st[i]; if (on) n++;
+    $("c" + i).className = "card" + (on ? " done" : "");
+    $("s" + i).textContent = d.k ? (on ? "카톡 다시 보내기" : "카톡으로 보내기") : (on ? "다시 보내기" : "문자 보내기");
+    $("t" + i).textContent = on ? "✓ 보냄" : "";
+    $("k" + i).textContent = on ? "보냄 취소" : "보냄 표시";
+  });
+  setBtn($("bs"), false); setBtn($("bk"), true);
+  $("dn").textContent = n;
+  $("bar").style.width = (DATA.length ? n * 100 / DATA.length : 0) + "%";
+}
+function copyText(text, cb) {
+  const fallback = () => {
+    try { const ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); cb(ok); } catch (e) { cb(false); }
+  };
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => cb(true), fallback); else fallback(); } catch (e) { fallback(); }
+}
+function kakaoSend(i) {
+  const text = DATA[i].m;
+  const viaCopy = () => copyText(text, ok => { toast(ok ? "문자 내용을 복사했습니다. 카카오톡을 열고 이 거래처 대화방에 길게 눌러 붙여넣기 하세요." : "복사가 안 되면 '보낼 문자 내용 보기'에서 길게 눌러 복사하세요."); if (ok) { st[i] = 1; save(); paint(); } });
+  try {
+    if (navigator.share) {
+      toast("공유 창에서 카카오톡을 고른 뒤 이 거래처 대화방을 선택하세요.");
+      navigator.share({ text }).then(() => { st[i] = 1; save(); paint(); }, err => { if (!err || err.name !== "AbortError") viaCopy(); });
+      return;
+    }
+  } catch (e) {}
+  viaCopy();
+}
+
+$("list").addEventListener("click", e => {
+  const t = e.target.closest("[data-i]"); if (!t) return;
+  const i = +t.dataset.i;
+  if (t.classList.contains("kk")) kakaoSend(i);
+  else if (t.classList.contains("send")) { st[i] = 1; save(); setTimeout(paint, 400); }
+  else if (t.classList.contains("chk")) { if (st[i]) delete st[i]; else st[i] = 1; save(); paint(); }
+  else if (t.classList.contains("copy")) copyText(DATA[i].m, ok => { t.textContent = ok ? "복사되었습니다" : "길게 눌러 복사하세요"; setTimeout(() => t.textContent = "내용 복사", 2500); });
+});
+$("bs").addEventListener("click", function (e) { const i = +this.dataset.n; if (i < 0) { e.preventDefault(); return; } st[i] = 1; save(); setTimeout(paint, 400); });
+$("bk").addEventListener("click", function () { const i = +this.dataset.n; if (i >= 0) kakaoSend(i); });
+$("reset").addEventListener("click", () => { let ok = true; try { ok = confirm("보냄 표시를 모두 지울까요?"); } catch (e) {} if (ok) { st = {}; save(); paint(); } });
+$("other").addEventListener("click", () => { $("file").value = ""; $("file").click(); });
+
+$("file").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const err = $("err"); err.style.display = "none";
+  try {
+    $("meta").textContent = "읽는 중...";
+    const isHtml = /\.html?$/i.test(f.name) || f.type === "text/html";
+    const r = isHtml ? await readPhoneFile(f) : build(await readList(f));
+    DATA = r.ok;
+    KEY = "smsapp:" + f.name + ":" + r.month + ":" + DATA.map(d => d.p + d.a).join("|").length;
+    try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) { st = {}; }
+    const total = DATA.reduce((t, d) => t + (d.av || 0), 0);
+    $("ttl").innerHTML = esc((r.month ? r.month + " " : "") + "마감금액 확인 문자") + '<span class="tsum">총 ' + esc(fmtAmt(total)) + '원</span>';
+    $("meta").textContent = f.name + " · 보낼 곳 " + DATA.length + "곳 (문자 " + DATA.filter(d => !d.k).length + " · 카톡 " + DATA.filter(d => d.k).length + ")";
+    $("pick").style.display = "none"; $("bulk").style.display = DATA.length ? "block" : "none"; $("foot").style.display = "block";
+    const bb = $("badbox");
+    if (r.bad.length) { bb.style.display = "block"; bb.querySelector("summary").textContent = "확인 필요 " + r.bad.length + "곳 (보내지 않음)"; $("bad").innerHTML = r.bad.map(b => esc(b.n) + " — " + esc(b.why)).join("<br>"); }
+    else bb.style.display = "none";
+    render();
+    window.scrollTo(0, 0);
+  } catch (x) {
+    $("meta").textContent = "파일을 고르면 거래처 목록이 나옵니다";
+    err.textContent = x.message || "파일을 읽지 못했습니다.";
+    err.style.display = "block";
+    $("pick").style.display = "block";
+  }
+});
+}
+
+</script>
+</body>
+</html>
