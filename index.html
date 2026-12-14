@@ -160,12 +160,6 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <a class="bb r" id="cxYes" href="#">예, 보낸 문자 취소하기</a>
 <button class="bb g" id="cxNo" type="button">아니요</button>
 </div></div>
-<div id="exm" role="dialog" aria-modal="true"><div class="bx">
-<h3>앱을 종료하시겠습니까?</h3>
-<div style="color:#5f6773">보냄 표시는 그대로 남아 다음에 열어도 이어서 보낼 수 있습니다.</div>
-<button class="bb s" id="exYes" type="button" style="margin-top:16px">예, 종료</button>
-<button class="bb g" id="exNo" type="button">아니요</button>
-</div></div>
 <div id="bye"><b>앱을 종료했습니다</b>휴대폰 아래쪽 <b style="display:inline;font-size:inherit">뒤로 가기</b>를 한 번 누르면<br>앱 창이 닫힙니다.<br><span class="key">◁</span><br><span style="font-size:14px;opacity:.8">다시 쓰려면 화면을 누르세요.</span></div>
 <div id="toast" role="status"></div>
 <noscript><div class="help" style="background:#fff4e5;color:#8a4500"><b>이 앱에서는 동작하지 않습니다.</b> 파일을 다시 누르고 <b>크롬</b>으로 여세요.</div></noscript>
@@ -550,25 +544,20 @@ function guard() {
   if (exiting) return;
   const ua = navigator.userActivation;
   if (ua && !ua.isActive) return;
-  const want = onHome() ? 1 : 2;
+  const want = onHome() ? 0 : 1;
   let d = depth();
   while (d < want) { d++; try { history.pushState({ d }, ""); } catch (x) { break; } }
 }
-const anyOpen = () => ["cx", "instGuide", "exm"].find(id => $(id).style.display === "block");
-function openExit() { $("exm").style.display = "block"; }
+const anyOpen = () => ["cx", "instGuide"].find(id => $(id).style.display === "block");
 window.addEventListener("popstate", () => {
   if (exiting) return;
   const m = anyOpen();
   if (m) { if (m === "cx") closeCancel(); else $(m).style.display = "none"; return; }
   const d = depth();
-  if (!onHome() && d < 2) { showHome(); return; }
-  if (onHome() && d < 1) openExit();
+  if (!onHome() && d < 1) showHome();
 });
 ["pointerup", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => setTimeout(guard, 0), true));
-$("exitBtn").addEventListener("click", openExit);
-$("exNo").addEventListener("click", () => { $("exm").style.display = "none"; });
-$("exYes").addEventListener("click", () => {
-  $("exm").style.display = "none";
+$("exitBtn").addEventListener("click", () => {
   exiting = true;
   try { window.close(); } catch (x) {}
   const d = depth();
