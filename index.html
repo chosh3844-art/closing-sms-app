@@ -210,8 +210,9 @@ async function readList(file) {
   const files = await unzip(buf, n => /^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/sheet\d+\.xml)$/.test(n));
   if (!files["xl/workbook.xml"]) throw new Error("엑셀 파일 안을 읽지 못했습니다.");
   const wb = xml(files["xl/workbook.xml"]);
-  const sheet = tagAll(wb, "sheet").find(s => s.getAttribute("name") === "발송명단");
-  if (!sheet) throw new Error("이 파일에는 '발송명단' 시트가 없습니다. 거래처 마감금액 문자발송 파일을 골라 주세요.");
+  const shs = tagAll(wb, "sheet");
+  const sheet = shs.find(s => s.getAttribute("name") === "마감금액 발송명단") || shs.find(s => s.getAttribute("name") === "발송명단");
+  if (!sheet) throw new Error("이 파일에는 '마감금액 발송명단' 시트가 없습니다. 거래처 마감금액 문자발송 파일을 골라 주세요.");
   const rid = sheet.getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships", "id") || sheet.getAttribute("r:id");
   const rels = xml(files["xl/_rels/workbook.xml.rels"] || "<x/>");
   const rel = tagAll(rels, "Relationship").find(r => r.getAttribute("Id") === rid);
@@ -243,9 +244,10 @@ async function readPhoneFile(f) {
   let arr;
   try { arr = JSON.parse(m[1]); } catch (x) { throw new Error("휴대폰 발송 파일 내용을 읽지 못했습니다. 엑셀에서 ③ 버튼으로 다시 만들어 주세요."); }
   const doc = new DOMParser().parseFromString(text, "text/html");
-  const month = (doc.title || "").replace(/\s*마감금액 문자\s*$/, "").trim();
+  const group = (doc.title || "").trim() === "단체문자";
+  const month = group ? "" : (doc.title || "").replace(/\s*마감금액 문자\s*$/, "").trim();
   const ok = arr.map(d => ({ n: d.n || "", who: d.who || "", p: d.p || "", ph: d.ph || "", a: d.a || "", av: amountOf(d.a) || 0, k: d.k ? 1 : 0, m: d.m || "" }));
-  return { ok, bad: [], month };
+  return { ok, bad: [], month, group };
 }
 
 // ---------------- 엑셀 매크로와 같은 규칙으로 문자 만들기 ----------------
@@ -312,7 +314,7 @@ function build(cells) {
       .split("{월}").join(month).split("{마감금액}").join(amt == null ? "" : fmtAmt(amt)).split("{요청일}").join(req);
     ok.push({ n: name, who: String(cells["C" + r] || "").trim(), p, ph: fmtPhone(p), a: amt == null ? "" : fmtAmt(amt), av: amt == null ? 0 : amt, k: kk ? 1 : 0, m: msg });
   }
-  if (!tpl) throw new Error("발송명단 B5 칸(문자 내용)이 비어 있습니다.");
+  if (!tpl) throw new Error("마감금액 발송명단 B5 칸(문자 내용)이 비어 있습니다.");
   return { ok, bad, month };
 }
 
@@ -449,7 +451,8 @@ function showClosing(r, srcName, key) {
     DATA = r.ok; KEY = key;
     try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) { st = {}; }
     const total = DATA.reduce((t, d) => t + (d.av || 0), 0);
-    $("ttl").innerHTML = esc((r.month ? r.month + " " : "") + "마감금액 확인 문자") + '<span class="tsum">총 ' + esc(fmtAmt(total)) + '원</span>';
+    if (r.group) $("ttl").textContent = "단체문자 발송";
+    else $("ttl").innerHTML = esc((r.month ? r.month + " " : "") + "마감금액 확인 문자") + '<span class="tsum">총 ' + esc(fmtAmt(total)) + '원</span>';
     $("meta").textContent = srcName + " · 보낼 곳 " + DATA.length + "곳 (문자 " + DATA.filter(d => !d.k).length + " · 카톡 " + DATA.filter(d => d.k).length + ")";
     $("other").textContent = "다른 파일 고르기"; screen("list");
     const bb = $("badbox");
@@ -471,7 +474,7 @@ function readLink() {
     return { n, who, p, ph: fmtPhone(p), a, av: amountOf(a) || 0, k: x[5] ? 1 : 0, m: msg };
   });
   let h = 0; for (let i = 0; i < m[1].length; i++) h = (h * 31 + m[1].charCodeAt(i)) | 0;
-  return { r: { ok, bad: [], month }, key: "smsapp:link:" + month + ":" + h };
+  return { r: { ok, bad: [], month, group: !!o.g }, key: "smsapp:link:" + (o.g ? "grp" : month) + ":" + h };
 }
 function openLink() {
   let L = null;
