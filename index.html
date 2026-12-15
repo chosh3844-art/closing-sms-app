@@ -551,7 +551,8 @@ function showClosing(r, srcName, key) {
 function readLink() {
   const m = /[#&]d=([A-Za-z0-9_-]+)/.exec(location.hash || "") || /[?&]d=([A-Za-z0-9_-]+)/.exec(location.search || ""); if (!m) return null;
   let b = m[1].replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
-  const o = JSON.parse(atob(b));
+  const bin = atob(b); const by = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) by[i] = bin.charCodeAt(i);
+  const o = JSON.parse(new TextDecoder("utf-8").decode(by));
   const tpl = String(o.t || ""), month = String(o.m || "");
   const ok = (o.r || []).map(x => {
     const n = String(x[0] || ""), who = String(x[1] || ""), p = String(x[2] || ""), a = String(x[3] || ""), req = String(x[4] || "");
