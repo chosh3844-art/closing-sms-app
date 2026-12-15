@@ -85,6 +85,11 @@ footer button{margin:4px}
 .vrow .vn{font-weight:700;font-size:16px}
 .vrow .vp{color:var(--mut);font-size:14px}
 .gcnt{font-size:14px;color:#1F3864;font-weight:700}
+#nb{display:none;position:fixed;inset:0;z-index:66;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
+#nb .bx{max-width:420px;margin:80px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:16px}
+#nb h3{margin:0 0 8px;font-size:20px;color:#1F3864}
+.card.fail .tag{color:#b42318}
+.bb.stop{background:#b42318;color:#fff}
 #gw{display:none;position:fixed;inset:0;z-index:65;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
 #gw .bx{max-width:420px;margin:40px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
 #gw h3{margin:0 0 6px;font-size:20px;color:#1F3864}
@@ -111,7 +116,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 (function () {
   var ua = navigator.userAgent || "";
   var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
-  if (standalone) return;
+  if (standalone || /ClosingSmsApp/.test(ua)) return;
   var url = location.href.split("#")[0];
   var hd = /^#d=[A-Za-z0-9_-]+$/.test(location.hash) ? location.hash.slice(1) : "";
   var inKakao = /KAKAOTALK/i.test(ua);
@@ -179,6 +184,12 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <button class="bb s" id="gwTest" type="button" style="margin-top:14px">저장하고 연결 시험 (내 번호로 1통)</button>
 <div id="gwRes"></div>
 <button class="bb g" id="gwClose" type="button">닫기</button>
+</div></div>
+<div id="nb" role="dialog" aria-modal="true"><div class="bx">
+<h3>문자 바로 보내기</h3>
+<div id="nbBody"></div>
+<button class="bb s" id="nbYes" type="button" style="margin-top:16px">보내기</button>
+<button class="bb g" id="nbNo" type="button" style="background:#eef1f6;color:#1F3864">취소</button>
 </div></div>
 <div id="toast" role="status"></div>
 <noscript><div class="help" style="background:#fff4e5;color:#8a4500"><b>이 앱에서는 동작하지 않습니다.</b> 파일을 다시 누르고 <b>크롬</b>으로 여세요.</div></noscript>
@@ -357,6 +368,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (
 let toastT = null;
 function toast(msg) { const el = $("toast"); el.textContent = msg; el.className = "on"; clearTimeout(toastT); toastT = setTimeout(() => el.className = "", 5000); }
 
+const NATIVE = (() => { try { return !!(window.AndroidSms && window.AndroidSms.available()); } catch (x) { return false; } })();
 function render() {
   $("list").innerHTML = DATA.map((d, i) => {
     const href = "sms:" + d.p + "?body=" + encodeURIComponent(d.m);
@@ -364,7 +376,7 @@ function render() {
       '<div class="top"><span class="nm">' + esc(d.n) + (d.k ? '<span class="ktag">카톡</span>' : '') + '</span><span class="no">' + esc(d.ph) + '</span></div>' +
       '<div class="info">' + (d.who ? '담당 ' + esc(d.who) + ' &middot; ' : '') + '<span class="amt">' + esc(d.a) + (d.a ? '원' : '') + '</span><span class="tag" id="t' + i + '"></span></div>' +
       (d.k ? '<div class="khint">카카오톡에서 이 거래처 대화방을 고르세요</div>' : '') +
-      '<div class="row">' + (d.k ? '<button class="send kk" type="button" id="s' + i + '" data-i="' + i + '"></button>' : '<a class="send" id="s' + i + '" data-i="' + i + '" href="' + esc(href) + '"></a>') +
+      '<div class="row">' + (d.k ? '<button class="send kk" type="button" id="s' + i + '" data-i="' + i + '"></button>' : (NATIVE ? '<button class="send" type="button" id="s' + i + '" data-i="' + i + '"></button>' : '<a class="send" id="s' + i + '" data-i="' + i + '" href="' + esc(href) + '"></a>')) +
       '<button class="chk" type="button" id="k' + i + '" data-i="' + i + '"></button></div>' +
       '<details><summary>보낼 문자 내용 보기</summary><pre>' + esc(d.m) + '</pre><button class="copy" type="button" data-i="' + i + '">내용 복사</button></details></div>';
   }).join("") || '<p class="empty">보낼 거래처가 없습니다.</p>';
@@ -376,20 +388,22 @@ const leftCount = kk => DATA.filter((d, i) => !!d.k === kk && !st[i]).length;
 function setBtn(el, kk) {
   const tot = DATA.filter(d => !!d.k === kk).length;
   el.style.display = tot ? "block" : "none";
-  const i = nextIdx(kk), label = kk ? "카톡 이어 보내기" : "문자 이어 보내기";
+  const i = nextIdx(kk), label = kk ? "카톡 이어 보내기" : (NATIVE ? "문자 전체 바로 보내기" : "문자 이어 보내기");
+  if (!kk && NATIVE && bulkRun) { el.className = "bb stop"; el.innerHTML = "멈추기<small>보내는 중 " + bulkDone + " / " + bulkTot + "</small>"; el.dataset.n = i; return; }
   el.dataset.n = i;
   if (i < 0) { el.className = "bb off"; el.innerHTML = label + "<small>모두 보냈습니다</small>"; if (!kk) el.removeAttribute("href"); return; }
   el.className = "bb " + (kk ? "k" : "s");
-  el.innerHTML = label + "<small>다음: " + esc(DATA[i].n) + " · 남은 " + leftCount(kk) + "곳</small>";
-  if (!kk) el.href = "sms:" + DATA[i].p + "?body=" + encodeURIComponent(DATA[i].m);
+  el.innerHTML = label + "<small>" + (!kk && NATIVE ? "안 보낸 문자 " + leftCount(kk) + "곳에 차례로 바로 보냄" : "다음: " + esc(DATA[i].n) + " · 남은 " + leftCount(kk) + "곳") + "</small>";
+  if (!kk && !NATIVE) el.href = "sms:" + DATA[i].p + "?body=" + encodeURIComponent(DATA[i].m);
 }
 function paint() {
   let n = 0;
   DATA.forEach((d, i) => {
     const on = !!st[i]; if (on) n++;
-    $("c" + i).className = "card" + (on ? " done" : "");
-    $("s" + i).textContent = d.k ? (on ? "카톡 다시 보내기" : "카톡으로 보내기") : (on ? "다시 보내기" : "문자 보내기");
-    $("t" + i).textContent = on ? "✓ 보냄" : "";
+    const fl = !on && FAIL[i];
+    $("c" + i).className = "card" + (on ? " done" : "") + (fl ? " fail" : "");
+    $("s" + i).textContent = d.k ? (on ? "카톡 다시 보내기" : "카톡으로 보내기") : (SENDING[i] ? "보내는 중…" : on ? "다시 보내기" : (NATIVE ? "바로 보내기" : "문자 보내기"));
+    $("t" + i).textContent = on ? "✓ 보냄" : (fl ? "✕ " + FAIL[i] : "");
     $("k" + i).textContent = on ? "보냄 취소" : "보냄 표시";
   });
   setBtn($("bs"), false); setBtn($("bk"), true);
@@ -404,6 +418,7 @@ function copyText(text, cb) {
 }
 function kakaoSend(i) {
   const text = DATA[i].m;
+  if (NATIVE) { try { window.AndroidSms.shareKakao(text); toast("카카오톡에서 이 거래처 대화방을 고르고 전송하세요."); st[i] = 1; save(); paint(); return; } catch (x) {} }
   const viaCopy = () => copyText(text, ok => { toast(ok ? "문자 내용을 복사했습니다. 카카오톡을 열고 이 거래처 대화방에 길게 눌러 붙여넣기 하세요." : "복사가 안 되면 '보낼 문자 내용 보기'에서 길게 눌러 복사하세요."); if (ok) { st[i] = 1; save(); paint(); } });
   try {
     if (navigator.share) {
@@ -419,7 +434,7 @@ $("list").addEventListener("click", e => {
   const t = e.target.closest("[data-i]"); if (!t) return;
   const i = +t.dataset.i;
   if (t.classList.contains("kk")) kakaoSend(i);
-  else if (t.classList.contains("send")) { st[i] = 1; save(); setTimeout(paint, 400); }
+  else if (t.classList.contains("send")) { if (NATIVE) { e.preventDefault(); sendOne(i); } else { st[i] = 1; save(); setTimeout(paint, 400); } }
   else if (t.classList.contains("chk")) { if (st[i]) openCancel(i); else { st[i] = 1; save(); paint(); } }
   else if (t.classList.contains("copy")) copyText(DATA[i].m, ok => { t.textContent = ok ? "복사되었습니다" : "길게 눌러 복사하세요"; setTimeout(() => t.textContent = "내용 복사", 2500); });
 });
@@ -440,7 +455,60 @@ function closeCancel() { $("cx").style.display = "none"; cxI = -1; }
 $("cxNo").addEventListener("click", closeCancel);
 $("cx").addEventListener("click", e => { if (e.target.id === "cx") closeCancel(); });
 $("cxYes").addEventListener("click", () => { const i = cxI; if (i >= 0) { delete st[i]; save(); paint(); toast(DATA[i].n + " 보냄 표시를 지웠습니다. 열린 화면에서 보낸 문자를 취소하세요."); } setTimeout(closeCancel, 300); });
-$("bs").addEventListener("click", function (e) { const i = +this.dataset.n; if (i < 0) { e.preventDefault(); return; } st[i] = 1; save(); setTimeout(paint, 400); });
+$("bs").addEventListener("click", function (e) {
+  if (NATIVE) { e.preventDefault(); if (bulkRun) { bulkRun = false; paint(); return; } askBulk(); return; }
+  const i = +this.dataset.n; if (i < 0) { e.preventDefault(); return; } st[i] = 1; save(); setTimeout(paint, 400); });
+
+// ---------------- 설치형 앱: 원터치 발송 ----------------
+let FAIL = {}, SENDING = {}, bulkRun = false, bulkDone = 0, bulkTot = 0;
+const waiters = {};
+window.__smsResult = (id, ok, why) => { const w = waiters[id]; if (w) { delete waiters[id]; w({ ok, why }); } };
+window.__smsPerm = ok => toast(ok ? "문자 보내기 권한을 허용했습니다. 다시 눌러 주세요." : "문자 보내기 권한이 없으면 바로 보낼 수 없습니다.");
+function nativeSend(i) {
+  return new Promise(res => {
+    const id = "m" + Date.now() + "_" + i;
+    let r; try { r = window.AndroidSms.send(id, DATA[i].p, DATA[i].m); } catch (x) { r = "오류: " + x; }
+    if (r === "perm") { res({ ok: false, perm: true, why: "권한 필요" }); return; }
+    if (r !== "ok") { res({ ok: false, why: r }); return; }
+    waiters[id] = res;
+    setTimeout(() => { if (waiters[id]) { delete waiters[id]; res({ ok: true, late: true }); } }, 30000);
+  });
+}
+async function sendOne(i, quiet) {
+  if (SENDING[i]) return false;
+  SENDING[i] = 1; delete FAIL[i]; paint();
+  const r = await nativeSend(i);
+  delete SENDING[i];
+  if (r.ok) { st[i] = 1; save(); if (!quiet) toast(DATA[i].n + "에 보냈습니다."); }
+  else { FAIL[i] = r.why || "실패"; if (r.perm) toast("문자 보내기 권한 창에서 [허용]을 누른 뒤 다시 눌러 주세요."); else if (!quiet) toast(DATA[i].n + " 발송 실패: " + FAIL[i]); }
+  paint();
+  return r;
+}
+function askBulk() {
+  const left = DATA.filter((d, i) => !d.k && !st[i]).length;
+  if (!left) { toast("보낼 문자 거래처가 없습니다."); return; }
+  const kk = DATA.filter((d, i) => d.k && !st[i]).length;
+  $("nbBody").innerHTML = "아직 안 보낸 <b>문자 " + left + "곳</b>에 차례로 바로 보냅니다.<br>한 곳씩 3초 간격으로 보내며, 중간에 [멈추기]를 누를 수 있습니다." + (kk ? "<br><br>카톡 " + kk + "곳은 따로 [카톡 이어 보내기]로 보내 주세요." : "");
+  $("nb").style.display = "block";
+}
+$("nbNo").addEventListener("click", () => { $("nb").style.display = "none"; });
+$("nbYes").addEventListener("click", async () => {
+  $("nb").style.display = "none";
+  const list = DATA.map((d, i) => i).filter(i => !DATA[i].k && !st[i]);
+  bulkRun = true; bulkDone = 0; bulkTot = list.length; paint();
+  let ok = 0, fail = 0;
+  for (const i of list) {
+    if (!bulkRun) break;
+    const r = await sendOne(i, true);
+    bulkDone++;
+    if (r && r.ok) ok++; else { fail++; if (r && r.perm) break; }
+    paint();
+    if (bulkRun && bulkDone < bulkTot) await new Promise(z => setTimeout(z, 3000));
+  }
+  const stopped = !bulkRun;
+  bulkRun = false; paint();
+  toast((stopped ? "멈췄습니다. " : "다 보냈습니다. ") + "보냄 " + ok + "곳" + (fail ? " · 실패 " + fail + "곳 (빨간 글씨 확인)" : ""));
+});
 $("bk").addEventListener("click", function () { const i = +this.dataset.n; if (i >= 0) kakaoSend(i); });
 $("reset").addEventListener("click", () => { let ok = true; try { ok = confirm("보냄 표시를 모두 지울까요?"); } catch (e) {} if (ok) { st = {}; save(); paint(); } });
 $("other").addEventListener("click", () => { if (MODE === "grp") { showGroup(); return; } $("file").value = ""; $("file").click(); });
@@ -511,7 +579,7 @@ const GMSG_KEY = "smsapp:grpmsg";
 const DEF_MSG = "안녕하세요\n하이트진로 청주공장 조성형과장 입니다.\n\n";
 function screen(which) {
   $("pick").style.display = which === "home" ? "block" : "none";
-  $("inst").style.display = which === "home" && !isStandalone ? "block" : "none";
+  $("inst").style.display = which === "home" && !isStandalone && !NATIVE ? "block" : "none";
   $("grp").style.display = which === "grp" ? "block" : "none";
   const list = which === "list";
   $("bulk").style.display = list && DATA.length ? "block" : "none";
@@ -619,6 +687,13 @@ $("bye").addEventListener("click", () => { $("bye").style.display = "none"; exit
 window.addEventListener("pagehide", () => { exiting = false; });
 
 
+if (NATIVE) {
+  try {
+    document.querySelector("#bulk p").textContent = "[문자 전체 바로 보내기] 한 번이면 안 보낸 문자 거래처에 차례로 바로 보냅니다. 거래처 하나만 보내려면 그 칸의 [바로 보내기]를 누르세요.";
+    document.querySelector("#bulk h2").textContent = "원터치 발송";
+    $("gwOpen").style.display = "none";
+  } catch (x) {}
+}
 // ---------------- 원터치 자동 발송 (문자 발송 앱 연결) ----------------
 const GW_URL = "https://api.sms-gate.app/3rdparty/v1/message";
 function gwCfg() { try { return JSON.parse(localStorage.getItem("smsapp:gw") || "{}") || {}; } catch (x) { return {}; } }
