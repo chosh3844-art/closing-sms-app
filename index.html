@@ -90,12 +90,6 @@ footer button{margin:4px}
 #nb h3{margin:0 0 8px;font-size:20px;color:#1F3864}
 .card.fail .tag{color:#b42318}
 .bb.stop{background:#b42318;color:#fff}
-#gw{display:none;position:fixed;inset:0;z-index:65;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
-#gw .bx{max-width:420px;margin:40px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
-#gw h3{margin:0 0 6px;font-size:20px;color:#1F3864}
-#gw label{display:block;margin-top:10px;font-weight:700;font-size:14px}
-#gw input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;font-size:16px;font-family:inherit;margin-top:4px}
-#gwRes{margin-top:12px;padding:10px;border-radius:10px;background:#f4f6f9;font-size:14px;white-space:pre-wrap;display:none}
 #cx,#exm{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
 #cx .bx,#exm .bx{max-width:420px;margin:60px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
 #cx h3{margin:0 0 6px;font-size:20px;color:#b42318}
@@ -143,8 +137,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <button class="bb w" id="goGroup" type="button" style="margin-top:12px">단체문자 발송<small>금액과 관계없이 거래처를 골라 보내기</small></button>
 <input id="file" type="file" accept=".xlsm,.xlsx,.html,.htm,text/html,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
 <div id="err" style="display:none;margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500"></div>
-<button class="ex" id="gwOpen" type="button">⚙ 원터치 자동 발송 설정</button>
-<button class="ex" id="exitBtn" type="button" style="margin-top:10px">앱 종료</button>
+<button class="ex" id="exitBtn" type="button">앱 종료</button>
 </section>
 
 <section id="grp" style="display:none">
@@ -175,16 +168,6 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <button class="bb g" id="cxNo" type="button">아니요</button>
 </div></div>
 <div id="bye"><b>앱을 종료했습니다</b>휴대폰 아래쪽 <b style="display:inline;font-size:inherit">뒤로 가기</b>를 한 번 누르면<br>앱 창이 닫힙니다.<br><span class="key">◁</span><br><span style="font-size:14px;opacity:.8">다시 쓰려면 화면을 누르세요.</span></div>
-<div id="gw" role="dialog" aria-modal="true"><div class="bx">
-<h3>원터치 자동 발송 설정</h3>
-<div style="color:#5f6773;font-size:14px">휴대폰 '문자 발송 앱'(SMS Gateway) 첫 화면 <b>Cloud server</b> 칸의 값을 그대로 적으세요.</div>
-<label>아이디 (Username)<input id="gwU" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-<label>비밀번호 (Password)<input id="gwP" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-<label>시험 받을 내 번호<input id="gwT" inputmode="tel" placeholder="010-0000-0000"></label>
-<button class="bb s" id="gwTest" type="button" style="margin-top:14px">저장하고 연결 시험 (내 번호로 1통)</button>
-<div id="gwRes"></div>
-<button class="bb g" id="gwClose" type="button">닫기</button>
-</div></div>
 <div id="nb" role="dialog" aria-modal="true"><div class="bx">
 <h3>문자 바로 보내기</h3>
 <div id="nbBody"></div>
@@ -668,7 +651,7 @@ function guard() {
   let d = depth();
   while (d < want) { d++; try { history.pushState({ d }, ""); } catch (x) { break; } }
 }
-const anyOpen = () => ["cx", "instGuide", "gw"].find(id => $(id).style.display === "block");
+const anyOpen = () => ["cx", "instGuide"].find(id => $(id).style.display === "block");
 window.addEventListener("popstate", () => {
   if (exiting) return;
   const m = anyOpen();
@@ -692,44 +675,8 @@ if (NATIVE) {
   try {
     document.querySelector("#bulk p").textContent = "[문자 전체 바로 보내기] 한 번이면 안 보낸 문자 거래처에 차례로 바로 보냅니다. 거래처 하나만 보내려면 그 칸의 [바로 보내기]를 누르세요.";
     document.querySelector("#bulk h2").textContent = "원터치 발송";
-    $("gwOpen").style.display = "none";
   } catch (x) {}
 }
-// ---------------- 원터치 자동 발송 (문자 발송 앱 연결) ----------------
-const GW_URL = "https://api.sms-gate.app/3rdparty/v1/message";
-function gwCfg() { try { return JSON.parse(localStorage.getItem("smsapp:gw") || "{}") || {}; } catch (x) { return {}; } }
-function gwIntl(p) { p = cleanPhone(p); return p.charAt(0) === "0" ? "+82" + p.slice(1) : p; }
-async function gwSend(phone, text) {
-  const c = gwCfg();
-  if (!c.u || !c.p) return { ok: false, why: "설정에 아이디·비밀번호가 없습니다." };
-  let r;
-  try {
-    r = await fetch(GW_URL, { method: "POST", headers: { "Content-Type": "application/json", "Authorization": "Basic " + btoa(c.u + ":" + c.p) },
-      body: JSON.stringify({ textMessage: { text }, phoneNumbers: [gwIntl(phone)] }) });
-  } catch (x) {
-    return { ok: false, net: true, why: "문자 발송 앱 서버에 연결하지 못했습니다. (" + (x && x.message || x) + ")" };
-  }
-  if (r.status >= 200 && r.status < 300) return { ok: true };
-  if (r.status === 401) return { ok: false, why: "아이디 또는 비밀번호가 틀렸습니다." };
-  let t = ""; try { t = (await r.text()).slice(0, 150); } catch (x) {}
-  return { ok: false, why: "서버가 거절했습니다. (응답 " + r.status + ") " + t };
-}
-$("gwOpen").addEventListener("click", () => {
-  const c = gwCfg(); $("gwU").value = c.u || ""; $("gwP").value = c.p || ""; $("gwT").value = c.t || "";
-  $("gwRes").style.display = "none"; $("gw").style.display = "block";
-});
-$("gwClose").addEventListener("click", () => { $("gw").style.display = "none"; });
-$("gwTest").addEventListener("click", async () => {
-  const c = { u: $("gwU").value.trim(), p: $("gwP").value.trim(), t: $("gwT").value.trim() };
-  try { localStorage.setItem("smsapp:gw", JSON.stringify(c)); } catch (x) {}
-  const res = $("gwRes"); res.style.display = "block";
-  if (!c.u || !c.p) { res.textContent = "아이디와 비밀번호를 적어 주세요."; return; }
-  if (!validPhone(cleanPhone(c.t))) { res.textContent = "시험 받을 번호를 바르게 적어 주세요."; return; }
-  res.textContent = "보내는 중입니다...";
-  const r = await gwSend(c.t, "[시험] 마감문자 앱에서 원터치로 보낸 문자입니다.");
-  if (r.ok) res.textContent = "✅ 연결 성공!\n1~2분 안에 " + c.t + " 로 시험 문자가 오면 원터치 발송을 쓸 수 있습니다.";
-  else res.textContent = "❌ 연결 실패\n" + r.why + (r.net ? "\n\n(이 내용을 화면 그대로 찍어 보내 주세요)" : "");
-});
 
 // ---------------- 홈 화면 설치 ----------------
 isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
