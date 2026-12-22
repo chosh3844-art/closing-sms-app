@@ -103,6 +103,15 @@ footer button{margin:4px}
 #bye .key{display:inline-block;margin:18px 0 8px;width:64px;height:64px;border-radius:50%;background:#FEE500;color:#1F3864;font-size:34px;font-weight:800;line-height:64px}
 #exm h3{margin:0 0 8px;font-size:20px;color:#1F3864}
 .done .chk{border-color:#b42318;color:#b42318;font-weight:700}
+.bb.live{background:linear-gradient(135deg,#0b7a43,#12a05c)}
+.livedot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#12a05c;margin-right:6px;vertical-align:middle}
+.livedot.off{background:#c0392b}
+#lv{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
+#lv .bx{background:#fff;border-radius:16px;padding:18px;max-width:520px;margin:6vh auto 0}
+#lv h3{margin:0 0 8px;font-size:20px;color:#1F3864}
+#lv textarea{width:100%;box-sizing:border-box;min-height:90px;margin-top:10px;font-size:14px;border:1px solid #c9d2e0;border-radius:10px;padding:10px}
+#lv .lvt{font-size:14px;line-height:1.6;color:#334}
+#lv .bb.g{background:#eef1f6;color:#1F3864}
 </style>
 <script>
 window.__bip = null;
@@ -112,12 +121,12 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
   var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
   if (standalone || /ClosingSmsApp/.test(ua)) return;
   var url = location.href.split("#")[0];
-  var hd = /^#d=[A-Za-z0-9_-]+$/.test(location.hash) ? location.hash.slice(1) : "";
+  var hd = /^#(d|live)=[A-Za-z0-9_-]+$/.test(location.hash) ? location.hash.slice(1) : "";
   var inKakao = /KAKAOTALK/i.test(ua);
   var inApp = inKakao || /NAVER\(inapp|Line\/|Instagram|FBAN|FBAV|DaumApps|BAND\/|everytimeApp|; wv\)/i.test(ua);
   if (!inApp) return;
   if (inKakao) { location.replace("kakaotalk://web/openExternal?url=" + encodeURIComponent(url + (hd ? "#" + hd : ""))); return; }
-  if (hd) url += (url.indexOf("?") < 0 ? "?" : "&") + hd;
+  if (hd) url += (url.indexOf("?") < 0 ? "?" : "&") + hd.replace(/^live=/, "lv=");
   if (/android/i.test(ua)) location.replace("intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end");
 })();
 </script>
@@ -133,6 +142,8 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div id="inst" style="display:none;margin:16px 12px 0"><button id="instBtn" class="bb k" type="button" style="margin:0">홈 화면에 앱 설치</button></div>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
 <div class="ptl">휴대폰 발송 파일 고르기</div>
+<button class="bb s main live" id="goLive" type="button" style="display:none">실시간 명단 (엑셀 자동 연결)<small id="liveSub">연결하는 중...</small></button>
+<button class="ex" id="liveSet" type="button" style="margin:10px 0 14px">엑셀 실시간 연결 설정</button>
 <button class="bb s main" id="goClose" type="button">마감금액 문자 발송<small>마감금액 파일 고르기 (엑셀 또는 휴대폰문자 파일)</small></button>
 <button class="bb w" id="goGroup" type="button" style="margin-top:12px">단체문자 발송<small>금액과 관계없이 거래처를 골라 보내기</small></button>
 <input id="file" type="file" accept=".xlsm,.xlsx,.html,.htm,text/html,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
@@ -173,6 +184,15 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div id="nbBody"></div>
 <button class="bb s" id="nbYes" type="button" style="margin-top:16px">보내기</button>
 <button class="bb g" id="nbNo" type="button" style="background:#eef1f6;color:#1F3864">취소</button>
+</div></div>
+<div id="lv" role="dialog" aria-modal="true"><div class="bx">
+<h3>엑셀 실시간 연결 설정</h3>
+<div class="lvt">PC의 <b>실시간 연동기</b> 엑셀에서 [③ 휴대폰 연결 코드 만들기]를 누르면 나오는 연결 코드(또는 주소)를 아래 칸에 붙여 넣으세요.</div>
+<textarea id="lvIn" placeholder="여기에 길게 눌러 붙여넣기"></textarea>
+<div class="lvt" id="lvNow"></div>
+<button class="bb s" id="lvOk" type="button" style="margin-top:12px">연결하기</button>
+<button class="bb g" id="lvOff" type="button" style="display:none">연결 끊기</button>
+<button class="bb g" id="lvNo" type="button">닫기</button>
 </div></div>
 <div id="toast" role="status"></div>
 <noscript><div class="help" style="background:#fff4e5;color:#8a4500"><b>이 앱에서는 동작하지 않습니다.</b> 파일을 다시 누르고 <b>크롬</b>으로 여세요.</div></noscript>
@@ -347,7 +367,13 @@ function vendorsFromCells(cells) {
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 let DATA = [], KEY = "", st = {};
-function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+const idOf = d => d.n + "|" + d.p;
+function save() {
+  try {
+    if (MODE === "live") { const m = {}; DATA.forEach((d, i) => { if (st[i]) m[idOf(d)] = st[i]; }); localStorage.setItem(KEY, JSON.stringify({ id: m })); }
+    else localStorage.setItem(KEY, JSON.stringify(st));
+  } catch (e) {}
+}
 let toastT = null;
 function toast(msg) { const el = $("toast"); el.textContent = msg; el.className = "on"; clearTimeout(toastT); toastT = setTimeout(() => el.className = "", 5000); }
 
@@ -494,7 +520,7 @@ $("nbYes").addEventListener("click", async () => {
 });
 $("bk").addEventListener("click", function () { const i = +this.dataset.n; if (i >= 0) kakaoSend(i); });
 $("reset").addEventListener("click", () => { let ok = true; try { ok = confirm("보냄 표시를 모두 지울까요?"); } catch (e) {} if (ok) { st = {}; save(); paint(); } });
-$("other").addEventListener("click", () => { if (MODE === "grp") { showGroup(); return; } $("file").value = ""; $("file").click(); });
+$("other").addEventListener("click", () => { if (MODE === "grp") { showGroup(); return; } if (MODE === "live") MODE = "close"; $("file").value = ""; $("file").click(); });
 $("home").addEventListener("click", showHome);
 
 $("file").addEventListener("change", async e => {
@@ -555,7 +581,7 @@ function openLink() {
   showClosing(L.r, "메일 링크", L.key);
   return true;
 }
-window.addEventListener("hashchange", openLink);
+window.addEventListener("hashchange", () => { if (!liveFromLink()) openLink(); });
 // ---------------- 화면 바꾸기 ----------------
 let isStandalone = false;
 let MODE = "close", LASTCELLS = null, VEND = [], VSEL = {};
@@ -651,7 +677,7 @@ function guard() {
   let d = depth();
   while (d < want) { d++; try { history.pushState({ d }, ""); } catch (x) { break; } }
 }
-const anyOpen = () => ["cx", "instGuide"].find(id => $(id).style.display === "block");
+const anyOpen = () => ["cx", "instGuide", "lv"].find(id => $(id).style.display === "block");
 window.addEventListener("popstate", () => {
   if (exiting) return;
   const m = anyOpen();
@@ -678,9 +704,130 @@ if (NATIVE) {
   } catch (x) {}
 }
 
+
+// ---------------- 엑셀 실시간 연결 (파이어베이스 실시간 DB) ----------------
+const LIVE_KEY = "smsapp:live";
+let LIVE = null, LIVEDATA = null, LIVEES = null, LIVEOK = false, LIVEPEND = false, LIVETRY = 0;
+const hhmmss = t => { const d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":"); };
+function parseLiveCode(text) {
+  let t = String(text || "").trim();
+  const m = /(?:[#?&](?:live|lv)=)([A-Za-z0-9_-]+)/.exec(t); if (m) t = m[1];
+  t = t.replace(/\s+/g, "");
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(t)) return null;
+  let b = t.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
+  let o; try { o = JSON.parse(atob(b)); } catch (x) { return null; }
+  const u = String(o.u || "").replace(/\/+$/, ""), k = String(o.k || "");
+  if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u)) return null;
+  if (!/^[A-Za-z0-9]{20,64}$/.test(k)) return null;
+  return { u, k };
+}
+function liveFromLink() {
+  const h = (location.hash || "") + "&" + (location.search || "");
+  if (!/[#?&](live|lv)=/.test(h)) return false;
+  const c = parseLiveCode(h);
+  try { history.replaceState(null, "", location.pathname); } catch (x) {}
+  if (!c) { toast("실시간 연결 코드가 올바르지 않습니다. 연동기에서 다시 만들어 주세요."); return true; }
+  setLive(c); toast("엑셀 실시간 연결을 설정했습니다."); return true;
+}
+function setLive(c) {
+  LIVE = c; LIVEDATA = null;
+  try { if (c) localStorage.setItem(LIVE_KEY, JSON.stringify(c)); else localStorage.removeItem(LIVE_KEY); } catch (x) {}
+  liveConnect(); liveHome();
+}
+const liveUrl = () => LIVE.u + "/sms/" + LIVE.k + ".json";
+function liveConnect() {
+  if (LIVEES) { try { LIVEES.close(); } catch (x) {} LIVEES = null; }
+  LIVEOK = false;
+  if (!LIVE) return;
+  if (typeof EventSource === "undefined") { livePollStart(); return; }
+  const es = new EventSource(liveUrl()); LIVEES = es;
+  es.addEventListener("put", ev => { LIVEOK = true; LIVETRY = 0; let o = null; try { o = JSON.parse(ev.data); } catch (x) {} if (o && o.path === "/") liveApply(o.data); else liveFetch(); });
+  es.addEventListener("patch", () => { LIVEOK = true; liveFetch(); });
+  es.addEventListener("keep-alive", () => { if (!LIVEOK) { LIVEOK = true; liveHome(); } });
+  es.addEventListener("cancel", () => { LIVEOK = false; liveHome("연결이 거절되었습니다. 파이어베이스 규칙을 확인하세요."); });
+  es.addEventListener("auth_revoked", () => { LIVEOK = false; liveHome("연결이 거절되었습니다."); });
+  es.onerror = () => {
+    LIVEOK = false; liveHome();
+    if (es.readyState === 2) { LIVETRY++; setTimeout(() => { if (LIVEES === es) liveConnect(); }, Math.min(30000, 3000 * LIVETRY)); }
+  };
+}
+let livePollT = 0;
+function livePollStart() { clearInterval(livePollT); liveFetch(); livePollT = setInterval(liveFetch, 5000); }
+async function liveFetch() {
+  if (!LIVE) return;
+  try { const r = await fetch(liveUrl(), { cache: "no-store" }); if (!r.ok) throw new Error(r.status); LIVEOK = true; liveApply(await r.json()); }
+  catch (x) { LIVEOK = false; liveHome(); }
+}
+function liveBusy() { return bulkRun || Object.keys(SENDING).length > 0; }
+function liveApply(data) {
+  LIVEDATA = data && data.c ? data : null;
+  if (LIVEDATA) { try { const v = vendorsFromCells(LIVEDATA.c); if (v.length) localStorage.setItem("smsapp:vendors", JSON.stringify({ f: "실시간 엑셀 명단", v })); } catch (x) {} }
+  liveHome();
+  if (MODE === "live" && $("list").style.display !== "none") {
+    if (liveBusy()) { LIVEPEND = true; return; }
+    showLive(true);
+  }
+}
+setInterval(() => { if (LIVEPEND && MODE === "live" && !liveBusy()) { LIVEPEND = false; showLive(true); } }, 1500);
+function liveHome(why) {
+  const b = $("goLive"); if (!b) return;
+  b.style.display = LIVE ? "block" : "none";
+  $("liveSet").textContent = LIVE ? "실시간 연결 설정 바꾸기" : "엑셀 실시간 연결 설정";
+  if (!LIVE) return;
+  let sub;
+  if (why) sub = '<span class="livedot off"></span>' + esc(why);
+  else if (!LIVEOK) sub = '<span class="livedot off"></span>연결하는 중... (인터넷 연결 확인)';
+  else if (!LIVEDATA) sub = '<span class="livedot"></span>연결됨 · 아직 엑셀에서 받은 자료가 없습니다';
+  else { let n = 0; try { n = build(LIVEDATA.c).ok.length; } catch (x) {} sub = '<span class="livedot"></span>연결됨 · 보낼 곳 ' + n + '곳 · ' + (LIVEDATA.t ? hhmmss(LIVEDATA.t) + ' 갱신' : ''); }
+  $("liveSub").innerHTML = sub;
+  if (MODE === "live" && $("list").style.display !== "none") liveMeta();
+}
+function liveMeta() {
+  $("meta").innerHTML = '<span class="livedot' + (LIVEOK ? '' : ' off') + '"></span>' + (LIVEOK ? '실시간 연결됨' : '다시 연결하는 중') +
+    (LIVEDATA && LIVEDATA.t ? ' · ' + hhmmss(LIVEDATA.t) + ' 갱신' : '') + ' · 보낼 곳 ' + DATA.length + '곳 (문자 ' + DATA.filter(d => !d.k).length + ' · 카톡 ' + DATA.filter(d => d.k).length + ')';
+}
+function showLive(refresh) {
+  if (!LIVEDATA) { toast(LIVEOK ? "아직 엑셀에서 받은 자료가 없습니다. PC에서 연동기를 켜고 [② 지금 보내기]를 눌러 주세요." : "아직 연결되지 않았습니다. 인터넷 연결을 확인해 주세요."); return; }
+  let r;
+  try { r = build(LIVEDATA.c); } catch (x) { toast(x.message || "엑셀 자료를 읽지 못했습니다."); return; }
+  const before = refresh ? DATA.length : -1;
+  const key = "smsapp:live:" + LIVE.k + ":" + r.month;
+  showClosing(r, "실시간 엑셀 명단", key);
+  MODE = "live"; FAIL = {};
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) {}
+  const ids = saved.id || {};
+  st = {}; DATA.forEach((d, i) => { if (ids[idOf(d)]) st[i] = ids[idOf(d)]; });
+  $("other").textContent = "파일로 고르기";
+  render(); liveMeta();
+  if (refresh) toast("엑셀 내용이 바뀌어 명단을 새로 불러왔습니다." + (before >= 0 && before !== DATA.length ? " (" + before + "곳 → " + DATA.length + "곳)" : ""));
+}
+function openLiveSet() {
+  $("lvIn").value = "";
+  $("lvNow").innerHTML = LIVE ? "지금 연결: <b>" + esc(LIVE.u.replace(/^https:\/\//, "")) + "</b>" : "";
+  $("lvOff").style.display = LIVE ? "block" : "none";
+  $("lv").style.display = "block";
+}
+$("liveSet").addEventListener("click", openLiveSet);
+$("lvNo").addEventListener("click", () => { $("lv").style.display = "none"; });
+$("lv").addEventListener("click", e => { if (e.target.id === "lv") $("lv").style.display = "none"; });
+$("lvOk").addEventListener("click", () => {
+  const c = parseLiveCode($("lvIn").value);
+  if (!c) { toast("연결 코드가 올바르지 않습니다. 연동기에서 복사한 내용을 그대로 붙여 넣어 주세요."); return; }
+  $("lv").style.display = "none"; setLive(c); toast("엑셀 실시간 연결을 설정했습니다.");
+});
+$("lvOff").addEventListener("click", () => { let ok = true; try { ok = confirm("실시간 연결을 끊을까요?"); } catch (x) {} if (!ok) return; $("lv").style.display = "none"; setLive(null); toast("실시간 연결을 끊었습니다."); });
+$("goLive").addEventListener("click", () => showLive(false));
+function liveInit() {
+  try { LIVE = JSON.parse(localStorage.getItem(LIVE_KEY) || "null"); } catch (x) { LIVE = null; }
+  if (LIVE && !(LIVE.u && LIVE.k)) LIVE = null;
+  if (!liveFromLink()) { liveConnect(); liveHome(); }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && LIVE && !LIVEOK) liveConnect(); });
+}
+
 // ---------------- 홈 화면 설치 ----------------
 isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
 showHome();
+liveInit();
 openLink();
 $("instBtn").addEventListener("click", async () => {
   const ev = window.__bip;
