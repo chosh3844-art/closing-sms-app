@@ -717,7 +717,9 @@ function parseLiveCode(text) {
   let b = t.replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "=";
   let o; try { o = JSON.parse(atob(b)); } catch (x) { return null; }
   const u = String(o.u || "").replace(/\/+$/, ""), k = String(o.k || "");
-  if (!/^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u)) return null;
+  const isFb = /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)$/.test(u);
+  const isGas = /^https:\/\/script\.google\.com\/(a\/[^\/?#]+\/)?macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(u);
+  if (!isFb && !isGas) return null;
   if (!/^[A-Za-z0-9]{20,64}$/.test(k)) return null;
   return { u, k };
 }
@@ -734,17 +736,19 @@ function setLive(c) {
   try { if (c) localStorage.setItem(LIVE_KEY, JSON.stringify(c)); else localStorage.removeItem(LIVE_KEY); } catch (x) {}
   liveConnect(); liveHome();
 }
-const liveUrl = () => LIVE.u + "/sms/" + LIVE.k + ".json";
+const isGasLive = () => !!LIVE && /^https:\/\/script\.google\.com\//.test(LIVE.u);
+const liveUrl = () => isGasLive() ? LIVE.u + "?k=" + encodeURIComponent(LIVE.k) : LIVE.u + "/sms/" + LIVE.k + ".json";
 function liveConnect() {
   if (LIVEES) { try { LIVEES.close(); } catch (x) {} LIVEES = null; }
   LIVEOK = false;
+  clearInterval(livePollT);
   if (!LIVE) return;
-  if (typeof EventSource === "undefined") { livePollStart(); return; }
+  if (isGasLive() || typeof EventSource === "undefined") { livePollStart(); return; }
   const es = new EventSource(liveUrl()); LIVEES = es;
   es.addEventListener("put", ev => { LIVEOK = true; LIVETRY = 0; let o = null; try { o = JSON.parse(ev.data); } catch (x) {} if (o && o.path === "/") liveApply(o.data); else liveFetch(); });
   es.addEventListener("patch", () => { LIVEOK = true; liveFetch(); });
   es.addEventListener("keep-alive", () => { if (!LIVEOK) { LIVEOK = true; liveHome(); } });
-  es.addEventListener("cancel", () => { LIVEOK = false; liveHome("연결이 거절되었습니다. 파이어베이스 규칙을 확인하세요."); });
+  es.addEventListener("cancel", () => { LIVEOK = false; liveHome("연결이 거절되었습니다. 저장소 설정을 확인하세요."); });
   es.addEventListener("auth_revoked", () => { LIVEOK = false; liveHome("연결이 거절되었습니다."); });
   es.onerror = () => {
     LIVEOK = false; liveHome();
@@ -752,11 +756,23 @@ function liveConnect() {
   };
 }
 let livePollT = 0;
-function livePollStart() { clearInterval(livePollT); liveFetch(); livePollT = setInterval(liveFetch, 5000); }
+function livePollStart() { clearInterval(livePollT); liveFetch(); livePollT = setInterval(() => { if (document.visibilityState !== "hidden") liveFetch(); }, 5000); }
+let liveFetching = false;
 async function liveFetch() {
-  if (!LIVE) return;
-  try { const r = await fetch(liveUrl(), { cache: "no-store" }); if (!r.ok) throw new Error(r.status); LIVEOK = true; liveApply(await r.json()); }
-  catch (x) { LIVEOK = false; liveHome(); }
+  if (!LIVE || liveFetching) return;
+  liveFetching = true;
+  try {
+    const r = await fetch(liveUrl(), { cache: "no-store" }); if (!r.ok) throw new Error(r.status);
+    let o = await r.json();
+    if (isGasLive()) {
+      if (!o || !o.ok) { LIVEOK = false; liveHome(o && o.err ? "연결이 거절되었습니다: " + o.err : "연결이 거절되었습니다."); return; }
+      o = o.data;
+    }
+    const wasOk = LIVEOK; LIVEOK = true;
+    if (o && LIVEDATA && o.t && o.t === LIVEDATA.t) { if (!wasOk) liveHome(); return; }
+    liveApply(o);
+  } catch (x) { LIVEOK = false; liveHome(); }
+  finally { liveFetching = false; }
 }
 function liveBusy() { return bulkRun || Object.keys(SENDING).length > 0; }
 function liveApply(data) {
@@ -803,7 +819,7 @@ function showLive(refresh) {
 }
 function openLiveSet() {
   $("lvIn").value = "";
-  $("lvNow").innerHTML = LIVE ? "지금 연결: <b>" + esc(LIVE.u.replace(/^https:\/\//, "")) + "</b>" : "";
+  $("lvNow").innerHTML = LIVE ? "지금 연결: <b>" + (isGasLive() ? "구글 앱스 스크립트" : esc(LIVE.u.replace(/^https:\/\//, ""))) + "</b>" : "";
   $("lvOff").style.display = LIVE ? "block" : "none";
   $("lv").style.display = "block";
 }
@@ -821,7 +837,7 @@ function liveInit() {
   try { LIVE = JSON.parse(localStorage.getItem(LIVE_KEY) || "null"); } catch (x) { LIVE = null; }
   if (LIVE && !(LIVE.u && LIVE.k)) LIVE = null;
   if (!liveFromLink()) { liveConnect(); liveHome(); }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && LIVE && !LIVEOK) liveConnect(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && LIVE) { if (isGasLive()) liveFetch(); else if (!LIVEOK) liveConnect(); } });
 }
 
 // ---------------- 홈 화면 설치 ----------------
