@@ -131,7 +131,7 @@ footer button{margin:4px}
 .gbox{background:#fff;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(15,35,70,.05)}
 .gbox h2{margin:0 0 8px;font-size:17px;color:#1F3864}
 .gsrc{font-size:14px;color:#5f6773;margin-bottom:8px}
-#gmsg{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:16px;line-height:1.5;resize:vertical}
+#gmsg,#cmsg{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:inherit;font-size:16px;line-height:1.5;resize:vertical}
 .gtools{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .gtools button{border:1px solid var(--line);background:#f6f7f9;color:var(--ink);border-radius:8px;padding:8px 12px;font-family:inherit;font-size:14px}
 .vrow{display:flex;align-items:center;gap:10px;padding:11px 4px;border-top:1px solid #eef1f5;cursor:pointer}
@@ -218,6 +218,8 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 
 <section id="adm" style="display:none">
 <div class="gbox"><h2>엑셀 연결</h2><button class="ex" id="liveSet" type="button" style="margin:0;width:100%">엑셀 실시간 연결 설정</button></div>
+<div class="gbox"><h2>마감금액 문자 내용</h2><textarea id="cmsg"></textarea><div class="gtools"><button type="button" id="cback">엑셀 문구로 되돌리기</button></div><div class="gsrc" id="csrc" style="margin:8px 0 0">{거래처}·{담당자}·{월}·{마감금액}·{요청일} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
+<div class="gbox"><h2>단체문자 내용</h2><textarea id="gmsg"></textarea><div class="gtools"><button type="button" id="gname">거래처 이름 넣기</button><button type="button" id="gwho">담당자 이름 넣기</button></div><div class="gsrc" style="margin:8px 0 0">{거래처}·{담당자} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
 <div class="gbox"><h2>앱으로 설치</h2>
 <button class="bb k" id="admPwa" type="button" style="margin-top:0">휴대폰 홈 화면에 앱 설치<small>크롬에서 열었을 때 · 앱처럼 아이콘으로 열기</small></button>
 <a class="bb s" id="admApk" href="#" style="margin-top:10px">설치형 앱 내려받기 (갤럭시)<small>단추 하나로 차례로 보내는 앱 · closing-sms.apk</small></a>
@@ -230,8 +232,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 </section>
 <section id="grp" style="display:none">
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
-<div class="gbox"><h2>2. 보낼 문자 내용</h2><textarea id="gmsg"></textarea><div class="gtools"><button type="button" id="gname">거래처 이름 넣기</button><button type="button" id="gwho">담당자 이름 넣기</button></div><div class="gsrc" style="margin:8px 0 0">{거래처}·{담당자} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
-<div class="gbox" id="gpick" style="display:none"><h2>3. 보낼 거래처 고르기 <span class="gcnt" id="gcnt"></span></h2><div class="gtools" style="margin:0 0 6px"><button type="button" id="gall">전체 선택</button><button type="button" id="gnone">전체 해제</button></div><div id="glist"></div></div>
+<div class="gbox" id="gpick" style="display:none"><h2>2. 보낼 거래처 고르기 <span class="gcnt" id="gcnt"></span></h2><div class="gtools" style="margin:0 0 6px"><button type="button" id="gall">전체 선택</button><button type="button" id="gnone">전체 해제</button></div><div id="glist"></div></div>
 <button class="bb s main" id="gready" type="button">단체문자 바로 보내기<small id="greadySub">고른 거래처에 차례로 바로 보냄</small></button>
 <button class="ex" id="ghome" type="button">처음 화면으로</button>
 </section>
@@ -404,8 +405,17 @@ function fmtPhone(s) {
 const isSkip = v => ["X", "×", "제외"].includes(String(v == null ? "" : v).trim().toUpperCase());
 const isKakao = v => /카톡|카카오/.test(String(v == null ? "" : v));
 
+const CMSG_KEY = "smsapp:closemsg", CMSG_X = "smsapp:closemsg:xls";
+function closeTpl(x) {
+  x = String(x || "");
+  let last = "", mine = null;
+  try { last = localStorage.getItem(CMSG_X) || ""; mine = localStorage.getItem(CMSG_KEY); } catch (e) {}
+  if (x && last && x !== last && mine != null) { try { localStorage.removeItem(CMSG_KEY); } catch (e) {} mine = null; setTimeout(() => toast("엑셀 마감금액 문구가 바뀌어 엑셀 문구로 보냅니다."), 0); }
+  if (x) { try { localStorage.setItem(CMSG_X, x); } catch (e) {} }
+  return mine != null && mine.trim() ? mine : x;
+}
 function build(cells) {
-  const tpl = clean(cells.B5 || "");
+  const tpl = clean(closeTpl(cells.B5 || ""));
   const month = monthText(cells.B3);
   const reqCommon = dateText(cells.E3);
   const ok = [], bad = [];
@@ -802,12 +812,14 @@ $("gnone").addEventListener("click", () => { VSEL = {}; if (MODE === "lgrp") lgO
 function insertAt(tag) { const ta = $("gmsg"); const a = ta.selectionStart || ta.value.length, b = ta.selectionEnd || a; ta.value = ta.value.slice(0, a) + tag + ta.value.slice(b); ta.focus(); ta.selectionStart = ta.selectionEnd = a + tag.length; try { localStorage.setItem(GMSG_KEY, ta.value); } catch (x) {} }
 $("gname").addEventListener("click", () => insertAt("{거래처}"));
 $("gwho").addEventListener("click", () => insertAt("{담당자}"));
+$("cmsg").addEventListener("input", () => { try { localStorage.setItem(CMSG_KEY, $("cmsg").value); } catch (x) {} });
+$("cback").addEventListener("click", () => { try { localStorage.removeItem(CMSG_KEY); } catch (x) {} $("cmsg").value = closeTpl(LIVEDATA && LIVEDATA.c ? LIVEDATA.c.B5 : ""); toast("엑셀 문구로 되돌렸습니다."); });
 $("gmsg").addEventListener("input", () => { try { localStorage.setItem(GMSG_KEY, $("gmsg").value); } catch (x) {} });
 $("gready").addEventListener("click", () => {
   const msg = $("gmsg").value.trim();
   const sel = VEND.filter((v, i) => VSEL[i]);
   if (!VEND.length) { toast("먼저 명단 파일을 골라 주세요."); return; }
-  if (!msg || msg === DEF_MSG.trim()) { toast("보낼 문자 내용을 써 주세요."); $("gmsg").focus(); return; }
+  if (!msg || msg === DEF_MSG.trim()) { toast("관리자(톱니바퀴)에서 단체문자 내용을 먼저 써 주세요."); showAdmin(); setTimeout(() => $("gmsg").focus(), 300); return; }
   if (!sel.length) { toast("보낼 거래처를 1곳 이상 골라 주세요."); return; }
   DATA = sel.map(v => ({ n: v.n, who: v.who, p: v.p, ph: v.ph, a: "", av: 0, k: v.k, m: msg.split("{거래처}").join(v.n).split("{담당자}님").join(/님$/.test(v.who || "") ? v.who : (v.who || "") + "님").split("{담당자}").join(v.who || "") }));
   let h = 0; const key = msg + DATA.map(d => d.p).join(","); for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) | 0;
@@ -1100,6 +1112,8 @@ function drawQr(el, text) {
 }
 function showAdmin() {
   MODE = "adm"; screen("adm");
+  $("cmsg").value = closeTpl(LIVEDATA && LIVEDATA.c ? LIVEDATA.c.B5 : "");
+  if (!$("gmsg").value) { let m = null; try { m = localStorage.getItem(GMSG_KEY); } catch (x) {} $("gmsg").value = m || DEF_MSG; }
   $("ttl").textContent = "관리자"; $("meta").textContent = "연결 설정 · 앱 설치 · QR 설치";
   $("admPwa").style.display = isStandalone || NATIVE ? "none" : "block";
   $("admApk").href = appApkUrl();
