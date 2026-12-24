@@ -821,7 +821,8 @@ function doExit() {
   try { window.close(); } catch (x) {}
   const d = depth();
   if (d > 0) history.go(-d);
-  setTimeout(() => { $("bye").style.display = "block"; }, 150);
+  try { if (window.AndroidSms && window.AndroidSms.exitApp) { window.AndroidSms.exitApp(); return; } } catch (x) {}
+  setTimeout(() => toast("휴대폰 뒤로 가기를 누르면 닫힙니다."), 150);
 }
 $("bye").addEventListener("click", () => { $("bye").style.display = "none"; exiting = false; showHome(); });
 window.addEventListener("pagehide", () => { exiting = false; });
