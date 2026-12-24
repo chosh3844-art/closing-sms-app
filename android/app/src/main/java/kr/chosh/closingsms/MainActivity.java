@@ -137,8 +137,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        // 뒤로 가기는 앱 화면이 처리: 첫 화면으로 돌아가고, 첫 화면에서는 [앱을 닫을까요?]를 띄움
+        web.evaluateJavascript("(function(){try{return window.appBack?appBack():'no'}catch(e){return 'no'}})()", v -> {
+            if (v == null || v.contains("no")) { if (web.canGoBack()) web.goBack(); else finish(); }
+        });
     }
 
     @Override
