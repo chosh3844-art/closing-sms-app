@@ -936,8 +936,8 @@ function liveHome(why) {
   if (MODE === "live" && $("list").style.display !== "none") liveMeta();
 }
 function liveMeta() {
-  $("meta").innerHTML = '<span class="livedot' + (LIVEOK ? '' : ' off') + '"></span>' + (LIVEOK ? '실시간 연결됨' : '다시 연결하는 중') +
-    (LIVEDATA && LIVEDATA.t ? ' · ' + hhmmss(LIVEDATA.t) + ' 갱신' : '') + ' · 보낼 곳 ' + DATA.length + '곳 (문자 ' + DATA.filter(d => !d.k).length + ' · 카톡 ' + DATA.filter(d => d.k).length + ')' + (LIVESKIP ? ' · 금액 없는 ' + LIVESKIP + '곳은 이번 달 제외' : '');
+  $("meta").innerHTML = '<span class="livedot' + (LIVEOK ? '' : ' off') + '"></span>' + (LIVEOK ? '연결됨' : '다시 연결하는 중') +
+    (LIVEDATA && LIVEDATA.t ? ' · ' + hhmmss(LIVEDATA.t).slice(0, 5) + ' 갱신' : '');
 }
 function showLive(refresh) {
   if (!LIVEDATA) { toast(LIVEOK ? "아직 엑셀에서 받은 자료가 없습니다. PC 엑셀 [연동 설정] 시트에서 [① 지금 보내기]를 눌러 주세요." : "아직 연결되지 않았습니다. 인터넷 연결을 확인해 주세요."); return; }
