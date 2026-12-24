@@ -110,7 +110,7 @@ header h1{padding-right:46px}
 #gear{position:absolute;top:12px;right:12px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 #gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gear.on{background:#fff;color:#1F3864}
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #d6dce6;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(15,35,70,.06)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid #d6dce6;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(15,35,70,.06)}
 #tabs button{border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:700;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;cursor:pointer}
 #tabs svg{width:32px;height:32px;transition:fill .25s,stroke .25s;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs button{margin:0 3px;transition:background .25s,color .25s,transform .12s,box-shadow .25s}
@@ -222,9 +222,10 @@ footer button{margin:4px}
 #logs{padding:8px 0 10px}
 .lg{background:#fff;border:1px solid #e2e8f0;border-radius:14px;margin:6px 12px;padding:10px 12px}
 .lgt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
-.lgt b{font-weight:800}
+.lgt b{font-weight:800;flex:1;min-width:0}
 .lgt span{font-size:13px;color:#64748b;white-space:nowrap}
 .lgs{font-size:13px;color:#64748b;margin-top:2px}
+.lgbt{display:block;font-size:12px;font-weight:700;color:#1d4ed8;margin-bottom:2px}
 .lgb{font-size:14px;margin-top:6px;background:#eff6ff;border-radius:10px;padding:7px 9px;white-space:pre-wrap;word-break:break-all}
 #tabs button{font-size:11.5px}
 .rp.ok{background:#7c3aed;color:#fff;padding:2px 8px}
@@ -311,8 +312,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <nav id="tabs" aria-label="메뉴">
 <button type="button" id="tbClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg>마감금액 문자</button>
 <button type="button" id="tbGrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c0-3 3-5 6-5s6 2 6 5 M16 5a3 3 0 0 1 0 6 M18 14c2 .5 3 2.5 3 5"/></svg>단체문자</button>
-<button type="button" id="tbSent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14 M21 3l-7 18-4-7-7-4z"/></svg>발송</button>
-<button type="button" id="tbRep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5"/></svg>회신</button>
+<button type="button" id="tbLog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14 M21 3l-7 18-4-7-7-4z"/></svg>발송·회신</button>
 </nav>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
 <div id="needLink" class="gbox" style="display:none;text-align:left"><h2>엑셀과 아직 연결되지 않았습니다</h2>
@@ -711,10 +711,10 @@ function checkReplies() {
   }).catch(() => { repBusy = false; });
 }
 function afterReplies() {
-  if (MODE === "rlog") showLogs("rep");
+  if (MODE === "rlog") showLogs();
   else if (DATA.length && $("c0")) paint();
 }
-window.__replyPerm = ok => { toast(ok ? "회신 확인을 켰습니다. 지금부터 오는 회신 문자가 표시됩니다." : "허용하지 않아 회신은 표시되지 않습니다."); const a = $("rpask"); if (a && ok) a.remove(); checkReplies(); if (MODE === "rlog") showLogs("rep"); else if (DATA.length && $("c0")) paint(); };
+window.__replyPerm = ok => { toast(ok ? "회신 확인을 켰습니다. 지금부터 오는 회신 문자가 표시됩니다." : "허용하지 않아 회신은 표시되지 않습니다."); const a = $("rpask"); if (a && ok) a.remove(); checkReplies(); if (MODE === "rlog") showLogs(); else if (DATA.length && $("c0")) paint(); };
 document.addEventListener("click", e => {
   if (e.target.id === "rpOn") { showAdmin(); setTimeout(() => { const b = $("repBox"); if (b) b.scrollIntoView({ block: "start" }); }, 100); }
   else if (e.target.id === "rpNo") { try { localStorage.setItem("smsapp:replyAskOff", "1"); } catch (x) {} const a = $("rpask"); if (a) a.remove(); }
@@ -985,10 +985,10 @@ function screen(which) {
   $("inst").style.display = "none";
   $("grp").style.display = which === "grp" ? "block" : "none";
   $("adm").style.display = which === "adm" ? "block" : "none";
-  $("logs").style.display = which === "sent" || which === "rep" ? "block" : "none";
+  $("logs").style.display = which === "log" ? "block" : "none";
   const list = which === "list";
-  const tab = which === "sent" ? "tbSent" : which === "rep" ? "tbRep" : which === "adm" ? "" : which === "grp" ? "tbGrp" : (list && (MODE === "lgrp" || MODE === "grp")) ? "tbGrp" : list ? "tbClose" : which === "home" ? "tbClose" : "";
-  ["tbClose", "tbGrp", "tbSent", "tbRep"].forEach(id => $(id).className = id === tab ? "on" : "");
+  const tab = which === "log" ? "tbLog" : which === "adm" ? "" : which === "grp" ? "tbGrp" : (list && (MODE === "lgrp" || MODE === "grp")) ? "tbGrp" : list ? "tbClose" : which === "home" ? "tbClose" : "";
+  ["tbClose", "tbGrp", "tbLog"].forEach(id => $(id).className = id === tab ? "on" : "");
   $("gear").className = which === "adm" ? "on" : "";
   // 보낸 곳 숫자와 진행 막대는 거래처 목록 화면에서만 보임
   document.querySelector("header .bar").style.display = list ? "" : "none";
@@ -1363,43 +1363,38 @@ function monthRecords() {
   const ids = sv.id || {};
   return { r, rows: r.ok.map(d => ({ d, t: ids[idOf(d)] || 0 })) };
 }
-function showLogs(kind) {
-  MODE = kind === "sent" ? "slog" : "rlog"; screen(kind);
+function showLogs() {
+  MODE = "rlog"; screen("log");
   const mr = monthRecords();
-  $("ttl").textContent = kind === "sent" ? "발송" : "회신";
+  $("ttl").textContent = "발송·회신";
   if (!mr) { $("meta").textContent = "엑셀과 연결되면 이번 달 기록이 보입니다"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0">아직 엑셀 자료가 없습니다.</div></div>'; return; }
   const month = mr.r.month ? mr.r.month + " " : "";
-  let cm0 = {}; try { cm0 = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
-  if (kind === "sent") {
-    const sent = mr.rows.filter(x => x.t).sort((a, b) => b.t - a.t), left = mr.rows.length - sent.length;
-    $("meta").textContent = month + "보낸 곳 " + sent.length + "곳 · 안 보낸 곳 " + left + "곳";
-    $("logList").innerHTML = sent.length ? sent.map(x => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + (cm0[idOf(x.d)] ? '<span class="rp ok" style="margin-left:6px">✓ 확인 완료</span>' : '') + '</b><span>' + (x.t > 1e12 ? esc(sentHM(x.t)) : "") + '</span></div><div class="lgs">' + (x.d.a ? esc(x.d.a) + "원 · " : "") + esc(x.d.ph || "") + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>';
-    return;
-  }
-  if (!replyOn()) {
-    let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
-    const sent = mr.rows.filter(x => x.t);
-    const ok = sent.filter(x => cm[idOf(x.d)]).sort((a, b) => cm[idOf(b.d)] - cm[idOf(a.d)]), wait = sent.filter(x => !cm[idOf(x.d)]);
-    $("meta").textContent = month + "업체 확인 완료 " + ok.length + "곳 · 확인 대기 " + wait.length + "곳";
-    const row = (x, done) => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + '<span class="rp ' + (done ? 'ok' : 'wait') + '" style="margin-left:6px">' + (done ? '✓ 확인 완료' : '확인 대기') + '</span></b><span>' + esc(sentHM(done ? cm[idOf(x.d)] : x.t)) + '</span></div><div class="lgs">' + (done ? '확인 표시한 시각' : '보낸 시각') + (x.d.ph ? ' · ' + esc(x.d.ph) : '') + '</div></div>';
-    $("logList").innerHTML = (sent.length ? '' : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>') +
-      ok.map(x => row(x, 1)).join("") + wait.map(x => row(x, 0)).join("") +
-      (sent.length ? '<div class="gsrc" style="margin:10px 16px;line-height:1.6">업체가 문자나 전화로 확인해 주면, [마감금액 문자]에서 그 거래처 줄을 펼쳐 <b>[업체 확인 완료]</b>를 누르세요.</div>' : '') +
-      (canReply() ? '<div class="gbox"><div class="gsrc" style="margin:0 0 8px">답장 문자를 자동으로 표시하려면 관리자에서 설정하세요.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 자동 확인 설정하기</button></div>' : '');
-    return;
-  }
-  checkReplies();
-  const out = [];
-  mr.rows.forEach(x => { if (!x.t || x.t < 1e12 || !x.d.p) return; const k = tail8(x.d.p); REPLIES.forEach(rp => { if (tail8(rp.p) === k && rp.t >= x.t - 120000) out.push({ d: x.d, rp }); }); });
-  out.sort((a, b) => b.rp.t - a.rp.t);
   let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
-  const okOf = d => { const v = cm[idOf(d)]; if (v === 0) return false; if (v) return true; return out.some(o => idOf(o.d) === idOf(d) && CONF_OK.test(o.rp.b || "")); };
-  const sentN = mr.rows.filter(x => x.t).length, repN = new Set(out.map(o => idOf(o.d))).size, okN = mr.rows.filter(x => x.t && okOf(x.d)).length;
-  $("meta").textContent = month + "업체 확인 완료 " + okN + "곳 · 회신 " + repN + "곳 · 회신 대기 " + Math.max(0, sentN - Math.max(repN, okN)) + "곳";
-  $("logList").innerHTML = out.length ? out.map(o => '<div class="lg"><div class="lgt"><b>' + esc(o.d.n) + (okOf(o.d) ? '<span class="rp ok" style="margin-left:6px">✓ 확인 완료</span>' : '') + '</b><span>' + esc(sentHM(o.rp.t)) + '</span></div><div class="lgb">' + esc(o.rp.b) + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">아직 온 회신이 없습니다.</div></div>';
+  const auto = replyOn();
+  const repOf = x => {
+    if (!auto || !x.t || x.t < 1e12 || !x.d.p) return null;
+    const k = tail8(x.d.p), c = REPLIES.filter(r => tail8(r.p) === k && r.t >= x.t - 120000).sort((p, q) => q.t - p.t);
+    let b = c[0] || null; if (b && !b.b) { const w = c.find(r => r.b && Math.abs(r.t - b.t) <= 60000); if (w) b = w; } return b;
+  };
+  const sent = mr.rows.filter(x => x.t).map(x => {
+    const rp = repOf(x), v = cm[idOf(x.d)];
+    const ok = v === 0 ? false : (v ? true : !!(rp && CONF_OK.test(rp.b || "")));
+    const st2 = ok ? 3 : rp ? 2 : 1;
+    return { x, rp, st2, okT: v || (rp && rp.t) || 0, last: Math.max(x.t, rp ? rp.t : 0, +v || 0) };
+  });
+  const n3 = sent.filter(o => o.st2 === 3).length, n2 = sent.filter(o => o.st2 === 2).length, n1 = sent.length - n3 - n2, left = mr.rows.length - sent.length;
+  $("meta").textContent = month + "보냄 " + sent.length + " · 확인 완료 " + n3 + " · " + (auto ? "회신 " + n2 + " · " : "") + "대기 " + n1 + " · 안 보냄 " + left;
+  const order = { 2: 0, 1: 1, 3: 2 };
+  sent.sort((a, b) => order[a.st2] - order[b.st2] || b.last - a.last);
+  const badge = o => o.st2 === 3 ? '<span class="rp ok">✓ 확인 완료</span>' : o.st2 === 2 ? '<span class="rp yes">회신 있음</span>' : '<span class="rp wait">' + (auto && !o.x.d.k ? '회신 대기' : '확인 대기') + '</span>';
+  $("logList").innerHTML = (sent.length ? sent.map(o => '<div class="lg"><div class="lgt"><b>' + esc(o.x.d.n) + (o.x.d.k ? '<span class="ktag">카톡</span>' : '') + '</b>' + badge(o) + '</div>' +
+      '<div class="lgs">보냄 ' + (o.x.t > 1e12 ? esc(sentHM(o.x.t)) : "") + (o.x.d.a ? ' · ' + esc(o.x.d.a) + '원' : '') + (o.st2 === 3 && o.okT ? ' · 확인 ' + esc(sentHM(o.okT)) : '') + '</div>' +
+      (o.rp && o.rp.b ? '<div class="lgb"><span class="lgbt">회신 ' + esc(sentHM(o.rp.t)) + '</span>' + esc(o.rp.b) + '</div>' : '') + '</div>').join("")
+    : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>') +
+    (sent.length ? '<div class="gsrc" style="margin:10px 16px;line-height:1.6">문자나 전화로 확인받은 업체는 [마감금액 문자]에서 그 거래처 줄을 펼쳐 <b>[업체 확인 완료]</b>를 누르세요.</div>' : '') +
+    (canReply() && !auto ? '<div class="gbox"><div class="gsrc" style="margin:0 0 8px">답장 문자를 자동으로 표시하려면 관리자에서 설정하세요.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 자동 확인 설정하기</button></div>' : '');
 }
-$("tbSent").addEventListener("click", () => showLogs("sent"));
-$("tbRep").addEventListener("click", () => showLogs("rep"));
+$("tbLog").addEventListener("click", () => showLogs());
 
 function paintRepBox() {
   const on = replyOn(), ok = canReply();
