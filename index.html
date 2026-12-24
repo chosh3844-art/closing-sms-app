@@ -232,6 +232,9 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <button type="button" id="tbGrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c0-3 3-5 6-5s6 2 6 5 M16 5a3 3 0 0 1 0 6 M18 14c2 .5 3 2.5 3 5"/></svg>단체문자</button>
 </nav>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
+<div id="needLink" class="gbox" style="display:none;text-align:left"><h2>엑셀과 아직 연결되지 않았습니다</h2>
+<div class="gsrc" style="margin:0 0 10px;line-height:1.6">설치형 앱은 크롬과 따로 저장되어, 처음 한 번 연결해야 합니다.<br>① 회사 컴퓨터 엑셀 <b>[문자 설정]</b> 시트에서 [휴대폰 연결 코드 만들기]를 누릅니다.<br>② 복사된 연결 코드를 카카오톡 '나와의 채팅' 등으로 휴대폰에 보냅니다.<br>③ 휴대폰에서 그 코드를 길게 눌러 복사한 뒤 아래 단추를 누릅니다.</div>
+<button class="bb s" id="needLinkBtn" type="button" style="margin:0">연결 코드 붙여넣기</button></div>
 <button class="bb s main live" id="goLive" type="button" style="display:none">마감금액 문자 발송<small id="liveSub">연결하는 중...</small><span class="ltiles" id="liveTiles" style="display:none"><span><i>보낼 곳</i><b id="tA">0</b></span><span><i>보낸 곳</i><b id="tB">0</b></span><span><i>미전송</i><b id="tC">0</b></span></span><small id="liveBad" style="display:none"></small><small id="liveAmt" style="display:none"></small></button>
 <button class="bb s main" id="goClose" type="button" style="display:none">마감금액 문자 발송</button>
 <button class="bb w" id="goGroup" type="button" style="display:none">단체문자 발송<small>금액과 관계없이 거래처를 골라 보내기</small></button>
@@ -295,7 +298,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 </div></div>
 <div id="lv" role="dialog" aria-modal="true"><div class="bx">
 <h3>엑셀 실시간 연결 설정</h3>
-<div class="lvt">PC 엑셀 <b>[연동 설정]</b> 시트에서 [② 휴대폰 연결 코드 만들기]를 누르면 나오는 연결 코드를 아래 칸에 붙여 넣으세요.</div>
+<div class="lvt">회사 컴퓨터 엑셀 <b>[문자 설정]</b> 시트에서 [휴대폰 연결 코드 만들기]를 누르면 나오는 연결 코드를 아래 칸에 붙여 넣으세요.</div>
 <textarea id="lvIn" placeholder="여기에 길게 눌러 붙여넣기"></textarea>
 <div class="lvt" id="lvNow"></div>
 <button class="bb s" id="lvOk" type="button" style="margin-top:12px">연결하기</button>
@@ -1059,6 +1062,7 @@ function liveApply(data) {
 }
 setInterval(() => { if (LIVEPEND && MODE === "live" && !liveBusy()) { LIVEPEND = false; showLive(true); } }, 1500);
 function liveHome(why) {
+  try { $("needLink").style.display = LIVE ? "none" : "block"; } catch (x) {}
   const b = $("goLive"); if (!b) return;
   b.style.display = LIVE ? "block" : "none";
   $("liveSet").innerHTML = LIVE ? "실시간 연결 설정 바꾸기" + '<small style="display:block;font-size:13px;margin-top:2px">' + (LIVEDATA && LIVEDATA.t ? '<span class="livedot' + (LIVEOK ? '' : ' off') + '"></span>' + hhmmss(LIVEDATA.t) + " 갱신" : (LIVEOK ? "연결됨 · 아직 받은 자료 없음" : "연결하는 중...")) + "</small>" : "엑셀 실시간 연결 설정";
@@ -1118,6 +1122,7 @@ function openLiveSet() {
   $("lv").style.display = "block";
 }
 $("liveSet").addEventListener("click", openLiveSet);
+$("needLinkBtn").addEventListener("click", openLiveSet);
 $("lvNo").addEventListener("click", () => { $("lv").style.display = "none"; });
 $("lv").addEventListener("click", e => { if (e.target.id === "lv") $("lv").style.display = "none"; });
 $("lvOk").addEventListener("click", () => {
