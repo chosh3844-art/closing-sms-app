@@ -296,6 +296,15 @@ public class MainActivity extends Activity {
         }
 
         /** 앱 종료 확인 창에서 [닫기]를 누르면 앱을 닫음 */
+        // 발송 취소 뒤: 그 거래처 문자 화면 열기
+        @JavascriptInterface
+        public void openSms(String phone) {
+            runOnUiThread(() -> {
+                try { startActivity(new Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + phone))); }
+                catch (Exception e) { toast("문자 앱을 열지 못했습니다."); }
+            });
+        }
+
         @JavascriptInterface
         public void exitApp() {
             runOnUiThread(() -> finishAndRemoveTask());
