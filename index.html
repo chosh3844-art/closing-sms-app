@@ -320,7 +320,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="sub" id="meta">파일을 고르면 거래처 목록이 나옵니다</div>
 <div class="bar"><i id="bar"></i></div>
 <div class="cnt"><span style="display:none"><b id="dn">0</b><span id="tot2">0</span></span>
-<div class="htiles"><span><i>보낼 곳</i><b id="hA">0</b></span><span class="ok"><i>보낸 곳</i><b id="hB">0</b></span><span id="hCw"><i>미전송</i><b id="hC">0</b></span></div>
+<div class="htiles"><span><i>보낼 곳</i><b id="hA">0</b></span><span class="ok"><i>보낸 곳</i><b id="hB">0</b></span><span id="hCw"><i>남은 곳</i><b id="hC">0</b></span></div>
 <div class="hnote"><span id="hPct">0% 완료</span><button type="button" id="hBad" style="display:none"></button></div></div>
 </header>
 
@@ -775,7 +775,7 @@ function paint() {
   const left = DATA.length - n;
   $("hA").textContent = DATA.length; $("hB").textContent = n; $("hC").textContent = left;
   $("hCw").className = left > 0 ? "left" : "done";
-  $("hCw").querySelector("i").textContent = left > 0 ? "미전송" : "모두 보냄";
+  $("hCw").querySelector("i").textContent = left > 0 ? "남은 곳" : "남은 곳 ✓";
   let cfn = 0; DATA.forEach((d, i) => { if (confState(i) === 3) cfn++; });
   $("hPct").textContent = (DATA.length ? Math.round(n * 100 / DATA.length) : 0) + "% 발송" + (n ? " · 업체 확인 완료 " + cfn + "곳" : "");
   $("bar").style.width = (DATA.length ? n * 100 / DATA.length : 0) + "%";
