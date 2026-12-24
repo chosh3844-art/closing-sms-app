@@ -73,6 +73,11 @@ footer button{margin:4px}
 .ptl{font-size:15px;font-weight:700;color:#5f6773;margin:2px 4px 8px}
 .bb.w{background:#fff;color:#1F3864;border:2px solid #1F3864}
 #goLive .livedot{background:#c8f7d4}
+.ltiles{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:12px 6px 8px}
+.ltiles span{background:rgba(255,255,255,.18);border-radius:10px;padding:8px 2px;display:block}
+.ltiles i{display:block;font-style:normal;font-size:13px;font-weight:500;opacity:.95}
+.ltiles b{display:block;font-size:24px;line-height:1.2}
+.ltiles span.warn{background:#fff3c4;color:#8a4500}
 #goLive .livedot.off{background:#ffb4a8}
 .bb.main{padding:22px 8px;font-size:20px;margin:0}
 .ex{display:block;margin:22px auto 0;border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:10px;padding:11px 22px;font-family:inherit;font-size:15px}
@@ -145,7 +150,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div id="inst" style="display:none;margin:16px 12px 0"><button id="instBtn" class="bb k" type="button" style="margin:0">홈 화면에 앱 설치</button></div>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
 <button class="ex" id="liveSet" type="button" style="margin:0 0 12px;width:100%">엑셀 실시간 연결 설정</button>
-<button class="bb s main live" id="goLive" type="button" style="display:none">마감금액 문자 발송<small id="liveSub">연결하는 중...</small><small id="liveAmt" style="display:none"></small></button>
+<button class="bb s main live" id="goLive" type="button" style="display:none">마감금액 문자 발송<small id="liveSub">연결하는 중...</small><span class="ltiles" id="liveTiles" style="display:none"><span><i>보낼 곳</i><b id="tA">0</b></span><span><i>보냄</i><b id="tB">0</b></span><span><i>확인 필요</i><b id="tC">0</b></span></span><small id="liveAmt" style="display:none"></small></button>
 <button class="bb s main" id="goClose" type="button" style="display:none">마감금액 문자 발송</button>
 <button class="bb w" id="goGroup" type="button" style="margin-top:12px">단체문자 발송<small>금액과 관계없이 거래처를 골라 보내기</small></button>
 <input id="file" type="file" accept=".xlsm,.xlsx,.html,.htm,text/html,application/vnd.ms-excel.sheet.macroEnabled.12,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" style="display:none">
@@ -871,11 +876,15 @@ function liveHome(why) {
     const ok = r ? r.ok : [];
     let sent = 0; try { const sv = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + r.month) || "{}") || {}; const ids = sv.id || {}; ok.forEach(d => { if (ids[idOf(d)]) sent++; }); } catch (x) {}
     const tot = ok.reduce((a, d) => a + (d.av || 0), 0);
-    sub = '<span class="livedot"></span>연결됨 · 보낼 곳 ' + ok.length + '곳' + (sent ? ' · 보냄 ' + sent + '곳' : '');
+    sub = '<span class="livedot"></span>연결됨';
+    const badN = r && r.bad ? r.bad.length : 0;
+    $("tA").textContent = ok.length; $("tB").textContent = sent; $("tC").textContent = badN;
+    $("tC").parentNode.className = badN ? "warn" : "";
     amtLine = (r && r.month ? r.month + " " : "") + "마감금액 합계 " + fmtAmt(tot) + "원";
   }
   $("liveSub").innerHTML = sub;
   $("liveAmt").textContent = amtLine; $("liveAmt").style.display = amtLine ? "block" : "none";
+  $("liveTiles").style.display = amtLine ? "grid" : "none";
   const gs = $("goGroup").querySelector("small");
   if (LIVEDATA && LIVEDATA.g) gs.textContent = "엑셀 [단체문자] 시트에서 고른 " + (LIVEDATA.g.r || []).filter(x => x[3] || validPhone(cleanPhone(x[2]))).length + "곳 · 자동 연결";
   else gs.textContent = "금액과 관계없이 거래처를 골라 보내기";
