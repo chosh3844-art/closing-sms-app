@@ -227,6 +227,10 @@ footer button{margin:4px}
 .lgs{font-size:13px;color:#64748b;margin-top:2px}
 .lgb{font-size:14px;margin-top:6px;background:#eff6ff;border-radius:10px;padding:7px 9px;white-space:pre-wrap;word-break:break-all}
 #tabs button{font-size:11.5px}
+.rp.ok{background:#dcfce7;color:#15803d;padding:2px 8px}
+.cfb{display:block;width:100%;margin-top:8px;border:1px solid #bbf7d0;background:#fff;color:#15803d;border-radius:12px;font:inherit;font-size:15px;font-weight:700;padding:9px}
+.cfb.on{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
+.card.cl .cfb{display:none !important}
 /* ===== 밝은 화면 모양 (보내 주신 미리보기 참고) ===== */
 body{background:#f8fafc;color:#0f172a;font-family:"Pretendard",-apple-system,"Malgun Gothic","Noto Sans KR",sans-serif}
 header{background:#fff;color:#0f172a;border-bottom:1px solid #e2e8f0;box-shadow:none;border-radius:0}
@@ -612,6 +616,7 @@ function render() {
       (d.k ? '<div class="khint">카카오톡에서 이 거래처 대화방을 고르세요</div>' : '') +
       '<div class="row">' + (d.k ? '<button class="send kk" type="button" id="s' + i + '" data-i="' + i + '"></button>' : (NATIVE ? '<button class="send" type="button" id="s' + i + '" data-i="' + i + '"></button>' : '<a class="send" id="s' + i + '" data-i="' + i + '" href="' + esc(href) + '"></a>')) +
       '<button class="chk" type="button" id="k' + i + '" data-i="' + i + '"></button></div>' +
+      '<button class="cfb" type="button" id="cf' + i + '" data-cf="' + i + '" style="display:none"></button>' +
       '<details><summary>보낼 문자 내용 보기</summary><pre>' + esc(d.m) + '</pre><button class="copy" type="button" data-i="' + i + '">내용 복사</button></details></div>';
   }).join("") || '<p class="empty">보낼 거래처가 없습니다.</p>';
   $("tot2").textContent = DATA.length;
@@ -637,14 +642,37 @@ function replyOf(i) {
   REPLIES.forEach(r => { if (tail8(r.p) === k && r.t >= t0 - 120000 && (!best || r.t > best.t)) best = r; });
   return best;
 }
+
+// ---------------- 업체 확인 완료 ----------------
+const CONF_OK = /확인\s*(했|하였|됐|되었|완료|드렸|드립니다|합니다)|이상\s*(없|무)|맞(습니다|아요|네요)|문제\s*없/;
+function confKey() { try { return KEY ? KEY + ":conf" : ""; } catch (x) { return ""; } }
+function confMap() { const k = confKey(); if (!k) return {}; try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (x) { return {}; } }
+function setConf(i, on) {
+  const k = confKey(); if (!k) return; const m = confMap(), id = idOf(DATA[i]);
+  if (on) m[id] = Date.now(); else m[id] = 0;
+  try { localStorage.setItem(k, JSON.stringify(m)); } catch (x) {}
+}
+// 0: 표시 없음, 1: 회신 대기, 2: 회신 있음, 3: 확인 완료
+function confState(i) {
+  if (!st[i]) return 0;
+  const m = confMap(), id = idOf(DATA[i]);
+  if (m[id] === 0) { const r0 = replyOf(i); return r0 ? 2 : 1; }
+  if (m[id]) return 3;
+  const r = replyOf(i);
+  if (r && CONF_OK.test(r.b || "")) return 3;
+  return r ? 2 : 1;
+}
 function paintReply(i, on) {
   const el = $("r" + i), box = $("rb" + i); if (!el) return;
-  if (!on || !replyOn() || DATA[i].k) { el.textContent = ""; el.className = "rp"; box.innerHTML = ""; return; }
-  const r = replyOf(i);
-  if (r) {
-    el.textContent = "회신 있음"; el.className = "rp yes";
-    box.innerHTML = '<div class="rbt">회신 ' + esc(sentHM(r.t)) + '</div><div class="rbb">' + esc(r.b) + '</div>';
-  } else { el.textContent = "회신 대기"; el.className = "rp wait"; box.innerHTML = ""; }
+  const cb = $("cf" + i);
+  if (!on) { el.textContent = ""; el.className = "rp"; box.innerHTML = ""; if (cb) cb.style.display = "none"; return; }
+  const cs = confState(i), r = replyOf(i);
+  if (cb) { cb.style.display = ""; cb.textContent = cs === 3 ? "확인 완료 취소" : "업체 확인 완료"; cb.className = "cfb" + (cs === 3 ? " on" : ""); }
+  if (cs === 3) { el.textContent = "✓ 확인 완료"; el.className = "rp ok"; }
+  else if (cs === 2) { el.textContent = "회신 있음"; el.className = "rp yes"; }
+  else if (replyOn() && !DATA[i].k) { el.textContent = "회신 대기"; el.className = "rp wait"; }
+  else { el.textContent = ""; el.className = "rp"; }
+  box.innerHTML = r ? '<div class="rbt">회신 ' + esc(sentHM(r.t)) + '</div><div class="rbb">' + esc(r.b) + '</div>' : "";
 }
 function checkReplies() {
   if (!replyOn()) return;
@@ -682,7 +710,7 @@ function paint() {
     const cEl = $("c" + i), open = cEl.classList.contains("op");
     cEl.className = "card" + (open ? " op" : " cl") + (on ? " done" : "") + (fl ? " fail" : "");
     paintReply(i, on);
-    $("q" + i).textContent = on ? "✓ 완료" : (SENDING[i] ? "보내는 중" : (fl ? "다시 보내기" : (d.k ? "카톡" : "보내기")));
+    $("q" + i).textContent = on ? "✓ 보냄" : (SENDING[i] ? "보내는 중" : (fl ? "다시 보내기" : (d.k ? "카톡" : "보내기")));
     if (on) { $("s" + i).innerHTML = "✓ 발송완료" + (st[i] > 1e12 ? " " + sentHM(st[i]) : "") + ""; $("s" + i).setAttribute("aria-disabled", "true"); $("t" + i).textContent = ""; $("k" + i).textContent = "발송 취소"; return; }
     $("s" + i).textContent = d.k ? "카톡으로 보내기" : (SENDING[i] ? "보내는 중…" : (NATIVE ? "바로 보내기" : "문자 보내기"));
     $("s" + i).setAttribute("aria-disabled", "false");
@@ -695,7 +723,8 @@ function paint() {
   $("hA").textContent = DATA.length; $("hB").textContent = n; $("hC").textContent = left;
   $("hCw").className = left > 0 ? "left" : "done";
   $("hCw").querySelector("i").textContent = left > 0 ? "미전송" : "모두 보냄";
-  $("hPct").textContent = (DATA.length ? Math.round(n * 100 / DATA.length) : 0) + "% 완료";
+  let cfn = 0; DATA.forEach((d, i) => { if (confState(i) === 3) cfn++; });
+  $("hPct").textContent = (DATA.length ? Math.round(n * 100 / DATA.length) : 0) + "% 발송" + (n ? " · 업체 확인 완료 " + cfn + "곳" : "");
   $("bar").style.width = (DATA.length ? n * 100 / DATA.length : 0) + "%";
 }
 function copyText(text, cb) {
@@ -725,6 +754,8 @@ function toggleCard(i) {
   c.querySelector(".top").setAttribute("aria-expanded", open ? "true" : "false");
 }
 $("list").addEventListener("click", e => {
+  const cf = e.target.closest("[data-cf]");
+  if (cf) { const i = +cf.dataset.cf; const was = confState(i) === 3; setConf(i, !was); paint(); toast(DATA[i].n + (was ? " 확인 완료 표시를 지웠습니다." : " 업체 확인 완료로 표시했습니다.")); return; }
   const q = e.target.closest("[data-q]");
   if (q) { const i = +q.dataset.q; if (st[i] || SENDING[i]) { toggleCard(i); return; } const b = $("s" + i); if (b) b.click(); return; }
   const o = e.target.closest("[data-o]");
@@ -732,7 +763,7 @@ $("list").addEventListener("click", e => {
 });
 $("list").addEventListener("keydown", e => { const o = e.target.closest && e.target.closest("[data-o]"); if (o && e.target === o && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCard(+o.dataset.o); } });
 $("list").addEventListener("click", e => {
-  if (e.target.closest("[data-q]") || (e.target.closest("[data-o]") && !e.target.closest("a,button"))) return;
+  if (e.target.closest("[data-q]") || e.target.closest("[data-cf]") || (e.target.closest("[data-o]") && !e.target.closest("a,button"))) return;
   const t = e.target.closest("[data-i]"); if (!t) return;
   const i = +t.dataset.i;
   if (t.classList.contains("kk")) { if (!st[i]) kakaoSend(i); }
@@ -1307,10 +1338,11 @@ function showLogs(kind) {
   $("ttl").textContent = kind === "sent" ? "발송" : "회신";
   if (!mr) { $("meta").textContent = "엑셀과 연결되면 이번 달 기록이 보입니다"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0">아직 엑셀 자료가 없습니다.</div></div>'; return; }
   const month = mr.r.month ? mr.r.month + " " : "";
+  let cm0 = {}; try { cm0 = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
   if (kind === "sent") {
     const sent = mr.rows.filter(x => x.t).sort((a, b) => b.t - a.t), left = mr.rows.length - sent.length;
     $("meta").textContent = month + "보낸 곳 " + sent.length + "곳 · 안 보낸 곳 " + left + "곳";
-    $("logList").innerHTML = sent.length ? sent.map(x => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + '</b><span>' + (x.t > 1e12 ? esc(sentHM(x.t)) : "") + '</span></div><div class="lgs">' + (x.d.a ? esc(x.d.a) + "원 · " : "") + esc(x.d.ph || "") + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>';
+    $("logList").innerHTML = sent.length ? sent.map(x => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + (cm0[idOf(x.d)] ? '<span class="rp ok" style="margin-left:6px">✓ 확인 완료</span>' : '') + '</b><span>' + (x.t > 1e12 ? esc(sentHM(x.t)) : "") + '</span></div><div class="lgs">' + (x.d.a ? esc(x.d.a) + "원 · " : "") + esc(x.d.ph || "") + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>';
     return;
   }
   if (!canReply()) { $("meta").textContent = month + "회신"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0;line-height:1.6">회신 문자는 <b>설치형 앱</b>에서만 볼 수 있습니다.<br>관리자(톱니바퀴)에서 [설치형 앱 내려받기(갤럭시)]로 설치해 주세요.</div></div>'; return; }
@@ -1319,9 +1351,11 @@ function showLogs(kind) {
   const out = [];
   mr.rows.forEach(x => { if (!x.t || x.t < 1e12 || !x.d.p) return; const k = tail8(x.d.p); REPLIES.forEach(rp => { if (tail8(rp.p) === k && rp.t >= x.t - 120000) out.push({ d: x.d, rp }); }); });
   out.sort((a, b) => b.rp.t - a.rp.t);
-  const sentN = mr.rows.filter(x => x.t && !x.d.k).length, repN = new Set(out.map(o => idOf(o.d))).size;
-  $("meta").textContent = month + "회신 " + repN + "곳 · 회신 대기 " + Math.max(0, sentN - repN) + "곳";
-  $("logList").innerHTML = out.length ? out.map(o => '<div class="lg"><div class="lgt"><b>' + esc(o.d.n) + '</b><span>' + esc(sentHM(o.rp.t)) + '</span></div><div class="lgb">' + esc(o.rp.b) + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">아직 온 회신이 없습니다.</div></div>';
+  let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
+  const okOf = d => { const v = cm[idOf(d)]; if (v === 0) return false; if (v) return true; return out.some(o => idOf(o.d) === idOf(d) && CONF_OK.test(o.rp.b || "")); };
+  const sentN = mr.rows.filter(x => x.t).length, repN = new Set(out.map(o => idOf(o.d))).size, okN = mr.rows.filter(x => x.t && okOf(x.d)).length;
+  $("meta").textContent = month + "업체 확인 완료 " + okN + "곳 · 회신 " + repN + "곳 · 회신 대기 " + Math.max(0, sentN - Math.max(repN, okN)) + "곳";
+  $("logList").innerHTML = out.length ? out.map(o => '<div class="lg"><div class="lgt"><b>' + esc(o.d.n) + (okOf(o.d) ? '<span class="rp ok" style="margin-left:6px">✓ 확인 완료</span>' : '') + '</b><span>' + esc(sentHM(o.rp.t)) + '</span></div><div class="lgb">' + esc(o.rp.b) + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">아직 온 회신이 없습니다.</div></div>';
 }
 $("tbSent").addEventListener("click", () => showLogs("sent"));
 $("tbRep").addEventListener("click", () => showLogs("rep"));
