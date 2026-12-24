@@ -67,7 +67,7 @@ body{max-width:560px;margin:0 auto;background:#eef1f6;padding-bottom:calc(76px +
 @keyframes spTx{0%{opacity:0;transform:translateY(8px)}40%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #d6dce6;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(15,35,70,.06)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid #d6dce6;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(15,35,70,.06)}
 #tabs button{border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:700;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;cursor:pointer}
 #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs button.on{color:#1F3864;background:#e8eef8}
@@ -172,7 +172,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 </script>
 </head>
 <body>
-<div id="splash"><svg class="spIc" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#f97316"/></linearGradient><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity=".28"/></filter></defs><rect width="100" height="100" rx="24" fill="url(#g)"/><rect width="100" height="100" rx="24" fill="url(#h)"/><g filter="url(#s)" transform="translate(0.0 0.0) scale(1.0)"><rect x="30" y="18" width="40" height="66" rx="9" fill="#1f2937"/><rect x="34" y="25" width="32" height="50" rx="4" fill="#fff"/><path d="M52 30h26a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H64l-8 7v-7h-4a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6z" fill="#22c55e"/><path d="M56 41h20M56 47h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></svg><div class="spTx">마감금액 문자</div></div>
+<div id="splash"><svg class="spIc" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#e11d48"/></linearGradient><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity=".28"/></filter></defs><rect width="100" height="100" rx="24" fill="url(#g)"/><rect width="100" height="100" rx="24" fill="url(#h)"/><g filter="url(#s)" transform="translate(0.0 0.0) scale(1.0)"><path d="M24 26h52a9 9 0 0 1 9 9v24a9 9 0 0 1-9 9H48l-15 12V68h-9a9 9 0 0 1-9-9V35a9 9 0 0 1 9-9z" fill="#fff"/><circle cx="50" cy="47" r="15" fill="#fbbf24" stroke="#f59e0b" stroke-width="3"/><text x="50" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="#92400e" font-family="Noto Sans KR, Malgun Gothic, sans-serif">₩</text></g></svg><div class="spTx">마감금액 문자</div></div>
 <header>
 <h1 id="ttl">마감금액 문자 발송 앱</h1>
 <div class="sub" id="meta">파일을 고르면 거래처 목록이 나옵니다</div>
@@ -184,7 +184,6 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <nav id="tabs" aria-label="메뉴">
 <button type="button" id="tbClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg>마감금액 문자</button>
 <button type="button" id="tbGrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c0-3 3-5 6-5s6 2 6 5 M16 5a3 3 0 0 1 0 6 M18 14c2 .5 3 2.5 3 5"/></svg>단체문자</button>
-<button type="button" id="tbHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16 M4 10h16 M4 15h10 M4 20h7 M17 16l2 2 3-4"/></svg>실시간 명단</button>
 <button type="button" id="tbAdm"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>관리자</button>
 </nav>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
@@ -212,7 +211,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
 <div class="gbox"><h2>2. 보낼 문자 내용</h2><textarea id="gmsg"></textarea><div class="gtools"><button type="button" id="gname">거래처 이름 넣기</button><button type="button" id="gwho">담당자 이름 넣기</button></div><div class="gsrc" style="margin:8px 0 0">{거래처}·{담당자} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
 <div class="gbox" id="gpick" style="display:none"><h2>3. 보낼 거래처 고르기 <span class="gcnt" id="gcnt"></span></h2><div class="gtools" style="margin:0 0 6px"><button type="button" id="gall">전체 선택</button><button type="button" id="gnone">전체 해제</button></div><div id="glist"></div></div>
-<button class="bb s main" id="gready" type="button">선택한 거래처에 보내기</button>
+<button class="bb s main" id="gready" type="button">고른 거래처에 일괄 발송<small id="greadySub">확인 창에서 [보내기]를 누르면 차례로 보냅니다</small></button>
 <button class="ex" id="ghome" type="button">처음 화면으로</button>
 </section>
 
@@ -710,8 +709,8 @@ function screen(which) {
   $("grp").style.display = which === "grp" ? "block" : "none";
   $("adm").style.display = which === "adm" ? "block" : "none";
   const list = which === "list";
-  const tab = which === "adm" ? "tbAdm" : which === "grp" ? "tbGrp" : (list && (MODE === "lgrp" || MODE === "grp")) ? "tbGrp" : list ? "tbClose" : "tbHome";
-  ["tbClose", "tbGrp", "tbHome", "tbAdm"].forEach(id => $(id).className = id === tab ? "on" : "");
+  const tab = which === "adm" ? "tbAdm" : which === "grp" ? "tbGrp" : (list && (MODE === "lgrp" || MODE === "grp")) ? "tbGrp" : list ? "tbClose" : "";
+  ["tbClose", "tbGrp", "tbAdm"].forEach(id => $(id).className = id === tab ? "on" : "");
   // 보낸 곳 숫자와 진행 막대는 거래처 목록 화면에서만 보임
   document.querySelector("header .bar").style.display = list ? "" : "none";
   document.querySelector("header .cnt").style.display = list ? "" : "none";
@@ -749,7 +748,7 @@ function drawVendors() {
 function countSel() {
   const n = VEND.filter((v, i) => VSEL[i]).length;
   $("gcnt").textContent = n + " / " + VEND.length + "곳";
-  $("gready").innerHTML = "선택한 거래처에 보내기<small>" + n + "곳 선택됨</small>";
+  $("gready").innerHTML = "고른 " + n + "곳에 일괄 발송<small>" + (NATIVE ? "확인 창에서 [보내기]를 누르면 차례로 보냅니다" : "다음 화면에서 차례로 보냅니다") + "</small>";
 }
 async function loadVendors(f) {
   try {
@@ -788,6 +787,8 @@ $("gready").addEventListener("click", () => {
   $("meta").textContent = "보낼 곳 " + DATA.length + "곳 (문자 " + DATA.filter(d => !d.k).length + " · 카톡 " + DATA.filter(d => d.k).length + ")";
   $("other").textContent = "거래처·내용 다시 고르기"; $("other").style.display = "";
   screen("list"); render();
+  // 단체문자도 바로 일괄 발송: 안 보낸 문자 거래처가 있으면 확인 창을 바로 띄움
+  if (NATIVE && DATA.some((d, i) => !d.k && !st[i])) setTimeout(askBulk, 250);
 });
 
 // ---------------- 실시간 단체문자 (엑셀 [단체문자] 시트) ----------------
@@ -1032,7 +1033,6 @@ $("lvOff").addEventListener("click", () => { let ok = true; try { ok = confirm("
 $("goLive").addEventListener("click", () => showLive(false));
 $("tbClose").addEventListener("click", () => { if (LIVE) showLive(false); else { showAdmin(); toast("먼저 [엑셀 실시간 연결 설정]으로 엑셀과 연결해 주세요."); } });
 $("tbGrp").addEventListener("click", () => { if (LIVE && LIVEDATA && LIVEDATA.g) showLiveGroup(); else showGroup(); });
-$("tbHome").addEventListener("click", showHome);
 $("tbAdm").addEventListener("click", showAdmin);
 $("admReset").addEventListener("click", () => ask("이번 달 보냄 표시를 모두 지울까요?", "", "발송완료 표시와 엑셀 '문자' 칸 기록이 모두 지워집니다.<div class='warn'>이미 보낸 문자는 취소되지 않습니다.</div>", "모두 지우기", "r", () => {
   if (LIVE && LIVEDATA) { try { const r = build(LIVEDATA.c); localStorage.removeItem("smsapp:live:" + LIVE.k + ":" + r.month); if (!isGasLive()) { const pt = {}; r.ok.forEach(d => { LIVEMONTH = r.month || ""; pt[sentKey(d)] = null; }); fetch(LIVE.u + "/sms/" + LIVE.k + "-sent.json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pt) }).catch(() => {}); } } catch (x) {} }
