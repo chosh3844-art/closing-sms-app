@@ -366,7 +366,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="gsrc" id="qrUrl" style="margin:10px 2px 0;word-break:break-all"></div>
 <div class="gsrc" style="margin:6px 2px 0">엑셀 연결 코드는 QR에 들어가지 않습니다. 사람마다 [엑셀 실시간 연결 설정]을 따로 해야 합니다.</div></div>
 <div class="gbox"><h2>여는 소리</h2><div class="gsrc" style="margin:0 0 8px">앱을 열 때 아이콘이 튀면서 "통통" 소리가 납니다. 휴대폰이 무음이면 나지 않습니다.</div><div class="gtools" style="margin:0"><button type="button" id="sndTog"></button><button type="button" id="sndTry">소리 들어 보기</button></div></div>
-<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 83</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
+<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 84</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
 </section>
 <section id="grp" style="display:none">
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
@@ -1467,7 +1467,7 @@ function showDash() {
     '<button type="button" data-go="log"><span>확인 완료</span><b class="cp">' + nOk + '</b></button>' +
     '<button type="button" data-go="bad"><span>확인 필요</span><b class="co">' + nBad + '</b></button></div>' +
     (next ? '<button type="button" class="dgo" data-go="list">이어서 보내기 · 다음: ' + esc(next.d.n) + '<span>›</span></button>' : '<div class="ddone">✓ 이번 달 모두 보냈습니다</div>') +
-    (sent.length < all ? '<div class="dnote">안 보낸 곳 ' + (all - sent.length) + '곳</div>' : '');
+    '';
 }
 $("dashIn").addEventListener("click", e => {
   const b = e.target.closest("[data-go]"); if (!b) return;
