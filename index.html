@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>마감금액 문자 발송 앱</title>
 <style>
+html,body{overscroll-behavior-y:contain}
 :root{--navy:#1F3864;--ink:#1b1f24;--mut:#5f6773;--bg:#eef1f6;--line:#d6dce6;--ok:#0a6b37;--okbg:#e2f3e9;--okline:#9ccfb2}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Malgun Gothic","Noto Sans KR","Apple SD Gothic Neo",sans-serif;-webkit-text-size-adjust:100%}
@@ -952,11 +953,12 @@ function askExit() {
 }
 function doExit() {
   exiting = true;
-  try { window.close(); } catch (x) {}
-  const d = depth();
-  if (d > 0) history.go(-d);
   try { if (window.AndroidSms && window.AndroidSms.exitApp) { window.AndroidSms.exitApp(); return; } } catch (x) {}
-  setTimeout(() => toast("뒤로 가기를 한 번 더 누르면 닫힙니다."), 150);
+  try { window.close(); } catch (x) {}
+  // 크롬 창에서는 웹 화면이 창을 직접 닫을 수 없어, 이 화면에 들어오기 전 화면으로 돌아간다
+  const n = depth() + 1;
+  try { history.go(-n); } catch (x) {}
+  setTimeout(() => { if (document.visibilityState === "visible") { exiting = false; toast("크롬 창에서는 앱이 스스로 닫히지 않습니다. 크롬을 닫아 주세요. 설치형 앱에서는 바로 닫힙니다."); } }, 900);
 }
 $("bye").addEventListener("click", () => { $("bye").style.display = "none"; exiting = false; showHome(); });
 window.addEventListener("pagehide", () => { exiting = false; });
@@ -1184,7 +1186,8 @@ function playSplash() {
   window.__spT2 = setTimeout(() => { sp.style.display = "none"; sp.className = ""; }, dur + 320);
 }
 window.playSplash = playSplash;
-playSplash();
+let spSeen = false; try { spSeen = sessionStorage.getItem("smsapp:splash") === "1"; sessionStorage.setItem("smsapp:splash", "1"); } catch (x) {}
+if (!spSeen) playSplash();
 liveInit();
 openLink();
 $("instBtn").addEventListener("click", async () => {
