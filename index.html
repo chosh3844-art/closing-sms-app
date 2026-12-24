@@ -117,9 +117,9 @@ footer button{margin:4px}
 #cx .warn{margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500;font-size:14px}
 #cx .bb.r{background:#b42318;color:#fff}
 #cx .bb.g,#exm .bb.g{background:#eef1f6;color:#1F3864}
-#bye{display:none;position:fixed;inset:0;z-index:80;background:#1F3864;color:#fff;text-align:center;padding:30vh 24px 0;font-size:17px;line-height:1.7}
+#bye{display:none;position:fixed;inset:0;z-index:80;background:#eef1f6;color:#1F3864;text-align:center;padding:34vh 24px 0;font-size:16px;line-height:1.7}
 #bye b{display:block;font-size:24px;margin-bottom:14px}
-#bye .key{display:inline-block;margin:18px 0 8px;width:64px;height:64px;border-radius:50%;background:#FEE500;color:#1F3864;font-size:34px;font-weight:800;line-height:64px}
+#bye .key{display:inline-block;margin:0 0 12px;width:56px;height:56px;border-radius:50%;background:#1F3864;color:#fff;font-size:28px;font-weight:800;line-height:56px}
 #exm h3{margin:0 0 8px;font-size:20px;color:#1F3864}
 .done .chk{border-color:#e3a39b;color:#b42318;font-weight:700;background:#fff}
 .bb.live{background:linear-gradient(135deg,#0b7a43,#12a05c)}
@@ -203,7 +203,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <a class="bb r" id="cxYes" href="#">예, 보낸 문자 취소하기</a>
 <button class="bb g" id="cxNo" type="button">아니요</button>
 </div></div>
-<div id="bye"><b>앱을 종료했습니다</b>휴대폰 아래쪽 <b style="display:inline;font-size:inherit">뒤로 가기</b>를 한 번 누르면<br>앱 창이 닫힙니다.<br><span class="key">◁</span><br><span style="font-size:14px;opacity:.8">다시 쓰려면 화면을 누르세요.</span></div>
+<div id="bye"><span class="key">◁</span><br>휴대폰 <b style="display:inline;font-size:inherit">뒤로 가기</b>를 한 번 누르면 닫힙니다.<br><span style="font-size:14px;color:#5f6773">다시 쓰려면 화면을 누르세요.</span></div>
 <div id="nb" role="dialog" aria-modal="true"><div class="bx">
 <h3>문자 바로 보내기</h3>
 <div id="nbBody"></div>
@@ -504,8 +504,10 @@ let qaFn = null;
 function ask(title, who, body, yes, cls, fn) {
   $("qaT").textContent = title; $("qaWho").textContent = who; $("qaB").innerHTML = body;
   $("qaY").textContent = yes; $("qaY").className = "bb " + cls; qaFn = fn; $("qa").style.display = "block";
+  $("qaN").textContent = yes === "닫기" ? "계속 보내기" : "아니요"; $("qaWho").style.display = who ? "" : "none";
 }
 $("qaN").addEventListener("click", () => { $("qa").style.display = "none"; qaFn = null; });
+$("qaN").textContent = "아니요";
 $("qaY").addEventListener("click", () => { const f = qaFn; $("qa").style.display = "none"; qaFn = null; if (f) f(); });
 $("qa").addEventListener("click", e => { if (e.target.id === "qa") { $("qa").style.display = "none"; qaFn = null; } });
 function askMark(i) {
@@ -803,13 +805,24 @@ window.addEventListener("popstate", () => {
   if (!onHome() && d < 1) showHome();
 });
 ["pointerup", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => setTimeout(guard, 0), true));
+function unsentCount() {
+  if (!LIVE || !LIVEDATA) return -1;
+  try {
+    const r = build(LIVEDATA.c), sv = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + r.month) || "{}") || {}, ids = sv.id || {};
+    return r.ok.filter(d => !ids[idOf(d)]).length;
+  } catch (x) { return -1; }
+}
 $("exitBtn").addEventListener("click", () => {
+  const n = unsentCount();
+  ask("앱을 닫을까요?", "", n > 0 ? "아직 안 보낸 곳이 <b>" + n + "곳</b> 있습니다." : n === 0 ? "이번 달 보낼 곳에 모두 보냈습니다." : "", "닫기", "s", doExit);
+});
+function doExit() {
   exiting = true;
   try { window.close(); } catch (x) {}
   const d = depth();
   if (d > 0) history.go(-d);
   setTimeout(() => { $("bye").style.display = "block"; }, 150);
-});
+}
 $("bye").addEventListener("click", () => { $("bye").style.display = "none"; exiting = false; showHome(); });
 window.addEventListener("pagehide", () => { exiting = false; });
 
