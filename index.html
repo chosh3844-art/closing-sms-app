@@ -671,7 +671,7 @@ function paintReply(i, on) {
   if (cs === 3) { el.textContent = "✓ 확인 완료"; el.className = "rp ok"; }
   else if (cs === 2) { el.textContent = "회신 있음"; el.className = "rp yes"; }
   else if (replyOn() && !DATA[i].k) { el.textContent = "회신 대기"; el.className = "rp wait"; }
-  else { el.textContent = ""; el.className = "rp"; }
+  else { el.textContent = "확인 대기"; el.className = "rp wait"; }
   box.innerHTML = r ? '<div class="rbt">회신 ' + esc(sentHM(r.t)) + '</div><div class="rbb">' + esc(r.b) + '</div>' : "";
 }
 function checkReplies() {
@@ -1345,7 +1345,17 @@ function showLogs(kind) {
     $("logList").innerHTML = sent.length ? sent.map(x => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + (cm0[idOf(x.d)] ? '<span class="rp ok" style="margin-left:6px">✓ 확인 완료</span>' : '') + '</b><span>' + (x.t > 1e12 ? esc(sentHM(x.t)) : "") + '</span></div><div class="lgs">' + (x.d.a ? esc(x.d.a) + "원 · " : "") + esc(x.d.ph || "") + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>';
     return;
   }
-  if (!canReply()) { $("meta").textContent = month + "회신"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0;line-height:1.6">회신 문자는 <b>설치형 앱</b>에서만 볼 수 있습니다.<br>관리자(톱니바퀴)에서 [설치형 앱 내려받기(갤럭시)]로 설치해 주세요.</div></div>'; return; }
+  if (!canReply()) {
+    let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
+    const sent = mr.rows.filter(x => x.t);
+    const ok = sent.filter(x => cm[idOf(x.d)]).sort((a, b) => cm[idOf(b.d)] - cm[idOf(a.d)]), wait = sent.filter(x => !cm[idOf(x.d)]);
+    $("meta").textContent = month + "업체 확인 완료 " + ok.length + "곳 · 확인 대기 " + wait.length + "곳";
+    const row = (x, done) => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + '<span class="rp ' + (done ? 'ok' : 'wait') + '" style="margin-left:6px">' + (done ? '✓ 확인 완료' : '확인 대기') + '</span></b><span>' + esc(sentHM(done ? cm[idOf(x.d)] : x.t)) + '</span></div><div class="lgs">' + (done ? '확인 표시한 시각' : '보낸 시각') + (x.d.ph ? ' · ' + esc(x.d.ph) : '') + '</div></div>';
+    $("logList").innerHTML = (sent.length ? '' : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>') +
+      ok.map(x => row(x, 1)).join("") + wait.map(x => row(x, 0)).join("") +
+      (sent.length ? '<div class="gsrc" style="margin:10px 16px;line-height:1.6">업체가 문자나 전화로 확인해 주면, [마감금액 문자]에서 그 거래처 줄을 펼쳐 <b>[업체 확인 완료]</b>를 누르세요.</div>' : '');
+    return;
+  }
   if (!replyOn()) { $("meta").textContent = month + "회신"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0 0 10px">거래처 회신 문자를 보려면 허용이 필요합니다.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 확인 켜기</button></div>'; return; }
   checkReplies();
   const out = [];
