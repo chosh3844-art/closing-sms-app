@@ -72,6 +72,11 @@ header{border-radius:0 0 18px 18px}
 #pick .steps li{counter-increment:s;position:relative;padding:6px 0 6px 34px;font-size:14px;color:#33404f;line-height:1.5}
 #pick .steps li::before{content:counter(s);position:absolute;left:0;top:5px;width:24px;height:24px;border-radius:50%;background:#EAF2FB;color:#1F3864;font-weight:700;font-size:13px;display:grid;place-items:center}
 .bulk{border:0;box-shadow:0 2px 10px rgba(15,35,70,.08);border-radius:16px}
+/* 보내기 단추는 화면 아래에 늘 붙어 있게 */
+#bulk{position:sticky;bottom:0;z-index:20;margin:12px 0 0;border-radius:18px 18px 0 0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(15,35,70,.14);grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;align-items:stretch}
+#bulk h2,#bulk p{display:none}
+#bulk .bb{margin:0;padding:12px 6px;font-size:16px}
+#bulk .bb small{font-size:12px}
 .card{border-radius:16px;box-shadow:0 1px 4px rgba(15,35,70,.05)}
 label.bb{box-sizing:border-box}
 footer button{margin:4px}
@@ -177,8 +182,8 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <button class="ex" id="ghome" type="button">처음 화면으로</button>
 </section>
 
-<div class="bulk" id="bulk" style="display:none"><h2>한 번에 이어서 보내기</h2><p>단추를 누를 때마다 아직 안 보낸 다음 거래처가 열립니다. 전송 → 뒤로 가기 → 다시 이 단추를 누르세요.</p><a class="bb s" id="bs" href="#"></a><button class="bb k" id="bk" type="button"></button></div>
 <div id="list"></div>
+<div class="bulk" id="bulk" style="display:none"><h2>한 번에 이어서 보내기</h2><p>단추를 누를 때마다 아직 안 보낸 다음 거래처가 열립니다. 전송 → 뒤로 가기 → 다시 이 단추를 누르세요.</p><a class="bb s" id="bs" href="#"></a><button class="bb k" id="bk" type="button"></button></div>
 <details id="badbox" class="help" style="display:none"><summary style="color:#8a4500;font-weight:700"></summary><div id="bad" style="margin-top:8px;font-size:14px;line-height:1.7"></div></details>
 <footer id="foot" style="display:none"><button id="home" type="button">처음 화면</button> <button id="other" type="button">다른 파일 고르기</button> <button id="reset" type="button">보냄 표시 모두 지우기</button></footer>
 <div id="instGuide" style="display:none;position:fixed;inset:0;z-index:50;background:rgba(10,20,40,.6);padding:20px;overflow:auto">
@@ -452,7 +457,7 @@ function setBtn(el, kk) {
   el.dataset.n = i;
   if (i < 0) { el.className = "bb off"; el.innerHTML = label + "<small>모두 보냈습니다</small>"; if (!kk) el.removeAttribute("href"); return; }
   el.className = "bb " + (kk ? "k" : "s");
-  el.innerHTML = label + "<small>" + (!kk && NATIVE ? "안 보낸 문자 " + leftCount(kk) + "곳에 차례로 바로 보냄" : "다음: " + esc(DATA[i].n) + " · 남은 " + leftCount(kk) + "곳") + "</small>";
+  el.innerHTML = label + "<small>" + (!kk && NATIVE ? "안 보낸 " + leftCount(kk) + "곳 차례로" : "다음: " + esc(DATA[i].n) + " · 남은 " + leftCount(kk) + "곳") + "</small>";
   if (!kk && !NATIVE) el.href = "sms:" + DATA[i].p + "?body=" + encodeURIComponent(DATA[i].m);
 }
 function paint() {
@@ -673,7 +678,7 @@ function screen(which) {
   // 보낸 곳 숫자와 진행 막대는 거래처 목록 화면에서만 보임
   document.querySelector("header .bar").style.display = list ? "" : "none";
   document.querySelector("header .cnt").style.display = list ? "" : "none";
-  $("bulk").style.display = list && DATA.length ? "block" : "none";
+  $("bulk").style.display = list && DATA.length ? "grid" : "none";
   $("list").style.display = list ? "block" : "none";
   $("foot").style.display = list ? "block" : "none";
   if (!list) $("badbox").style.display = "none";
