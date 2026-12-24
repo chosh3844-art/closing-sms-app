@@ -29,9 +29,9 @@ h1{margin:0;font-size:21px;line-height:1.3}
 .tag{color:var(--ok);font-weight:700;margin-left:6px;white-space:nowrap}
 .row{display:flex;gap:8px}
 .send{flex:1;display:block;text-align:center;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:14px 8px;border-radius:10px}
-.done .send{background:#e3f3ea;color:#14783c;border:1px solid #9fd5b5;pointer-events:none;cursor:default}
+.done .send{background:#e3f3ea;color:#14783c;border:1px solid #9fd5b5;cursor:default;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .send.kk{background:#FEE500;color:#3a1d1d;border:0;font-family:inherit;cursor:pointer}
-.done .send.kk{background:#e3f3ea;color:#14783c;border:1px solid #9fd5b5;pointer-events:none}
+.done .send.kk{background:#e3f3ea;color:#14783c;border:1px solid #9fd5b5}
 .khint{font-size:13px;color:#7a5b00;margin:-4px 0 8px}
 .ktag{display:inline-block;font-size:12px;font-weight:700;color:#3a1d1d;background:#FEE500;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 .bulk{margin:12px;padding:12px;background:#fff;border:2px solid #1F3864;border-radius:14px}
@@ -103,10 +103,16 @@ footer button{margin:4px}
 #nb h3{margin:0 0 8px;font-size:20px;color:#1F3864}
 .card.fail .tag{color:#b42318}
 .bb.stop{background:#b42318;color:#fff}
-#cx,#exm{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
-#cx .bx,#exm .bx{max-width:420px;margin:60px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
+#qa,#cx,#exm{display:none;position:fixed;inset:0;z-index:60;background:rgba(10,20,40,.6);padding:20px;overflow:auto}
+#qa .bx,#cx .bx,#exm .bx{max-width:420px;margin:60px auto;background:#fff;border-radius:18px;padding:20px;line-height:1.6;font-size:15px}
 #cx h3{margin:0 0 6px;font-size:20px;color:#b42318}
-#cx .who{font-weight:700;font-size:17px;margin-bottom:10px}
+#cx .who,#qa .who{font-weight:700;font-size:17px;margin-bottom:10px}
+#qa h3{margin:0 0 6px;font-size:20px;color:#1F3864}
+#qa .warn{margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500;font-size:14px}
+#qa .bb.ok{background:#14783c;color:#fff}
+#qa .bb.r{background:#b42318;color:#fff}
+#qa .bb.g{background:#eef1f6;color:#1F3864}
+.done .send small{display:block;font-size:12px;font-weight:500;color:#4f8a69;margin-top:2px}
 #cx ol{margin:8px 0 0;padding-left:20px}
 #cx .warn{margin-top:10px;padding:10px;border-radius:10px;background:#fff4e5;color:#8a4500;font-size:14px}
 #cx .bb.r{background:#b42318;color:#fff}
@@ -115,7 +121,7 @@ footer button{margin:4px}
 #bye b{display:block;font-size:24px;margin-bottom:14px}
 #bye .key{display:inline-block;margin:18px 0 8px;width:64px;height:64px;border-radius:50%;background:#FEE500;color:#1F3864;font-size:34px;font-weight:800;line-height:64px}
 #exm h3{margin:0 0 8px;font-size:20px;color:#1F3864}
-.done .chk{display:none}
+.done .chk{border-color:#e3a39b;color:#b42318;font-weight:700;background:#fff}
 .bb.live{background:linear-gradient(135deg,#0b7a43,#12a05c)}
 .livedot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#12a05c;margin-right:6px;vertical-align:middle}
 .livedot.off{background:#c0392b}
@@ -182,6 +188,13 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><span style="flex:none;width:44px;height:44px;border-radius:12px;background:#EAF2FB;display:grid;place-items:center;font-size:20px">📲</span><div><b>2.</b> 메뉴에서 <b>'앱 설치'</b> 또는 <b>'홈 화면에 추가'</b>를 누릅니다.</div></div>
 <div style="display:flex;gap:12px;align-items:center;margin-top:12px"><span style="flex:none;width:44px;height:44px;border-radius:12px;background:#1F3864;display:grid;place-items:center;color:#fff;font-weight:800">✓</span><div><b>3.</b> <b>설치</b>(또는 <b>추가</b>)를 누르면 홈 화면에 <b>'마감문자'</b> 아이콘이 생깁니다.</div></div>
 <button id="instClose" class="bb s" type="button" style="margin-top:18px">확인</button>
+</div></div>
+<div id="qa" role="dialog" aria-modal="true"><div class="bx">
+<h3 id="qaT"></h3>
+<div class="who" id="qaWho"></div>
+<div id="qaB"></div>
+<button class="bb" id="qaY" type="button"></button>
+<button class="bb g" id="qaN" type="button">아니요</button>
 </div></div>
 <div id="cx" role="dialog" aria-modal="true"><div class="bx">
 <h3>정말 취소하시겠습니까?</h3>
@@ -448,8 +461,9 @@ function paint() {
     const on = !!st[i]; if (on) n++;
     const fl = !on && FAIL[i];
     $("c" + i).className = "card" + (on ? " done" : "") + (fl ? " fail" : "");
-    $("s" + i).textContent = on ? "✓ 발송완료" + (st[i] > 1e12 ? " " + sentHM(st[i]) : "") : d.k ? "카톡으로 보내기" : (SENDING[i] ? "보내는 중…" : (NATIVE ? "바로 보내기" : "문자 보내기"));
-    $("s" + i).setAttribute("aria-disabled", on ? "true" : "false");
+    if (on) { $("s" + i).innerHTML = "✓ 발송완료" + (st[i] > 1e12 ? " " + sentHM(st[i]) : "") + ""; $("s" + i).setAttribute("aria-disabled", "true"); $("t" + i).textContent = ""; $("k" + i).textContent = "발송 취소"; return; }
+    $("s" + i).textContent = d.k ? "카톡으로 보내기" : (SENDING[i] ? "보내는 중…" : (NATIVE ? "바로 보내기" : "문자 보내기"));
+    $("s" + i).setAttribute("aria-disabled", "false");
     $("t" + i).textContent = on ? "" : (fl ? "✕ " + FAIL[i] : "");
     $("k" + i).textContent = on ? "보냄 취소" : "보냄 표시";
   });
@@ -482,10 +496,34 @@ $("list").addEventListener("click", e => {
   const i = +t.dataset.i;
   if (t.classList.contains("kk")) { if (!st[i]) kakaoSend(i); }
   else if (t.classList.contains("send")) { if (st[i]) { e.preventDefault(); return; } if (NATIVE) { e.preventDefault(); sendOne(i); } else { st[i] = 1; save(); setTimeout(paint, 400); } }
-  else if (t.classList.contains("chk")) { if (st[i]) openCancel(i); else { st[i] = 1; save(); paint(); } }
+  else if (t.classList.contains("chk")) { if (st[i]) askUnmark(i); else askMark(i); }
   else if (t.classList.contains("copy")) copyText(DATA[i].m, ok => { t.textContent = ok ? "복사되었습니다" : "길게 눌러 복사하세요"; setTimeout(() => t.textContent = "내용 복사", 2500); });
 });
 let cxI = -1;
+let qaFn = null;
+function ask(title, who, body, yes, cls, fn) {
+  $("qaT").textContent = title; $("qaWho").textContent = who; $("qaB").innerHTML = body;
+  $("qaY").textContent = yes; $("qaY").className = "bb " + cls; qaFn = fn; $("qa").style.display = "block";
+}
+$("qaN").addEventListener("click", () => { $("qa").style.display = "none"; qaFn = null; });
+$("qaY").addEventListener("click", () => { const f = qaFn; $("qa").style.display = "none"; qaFn = null; if (f) f(); });
+$("qa").addEventListener("click", e => { if (e.target.id === "qa") { $("qa").style.display = "none"; qaFn = null; } });
+function askMark(i) {
+  const d = DATA[i];
+  ask("발송완료로 표시할까요?", d.n + (d.ph ? " (" + d.ph + ")" : ""), "문자는 보내지 않고 <b>발송완료 표시만</b> 합니다.<br>다른 방법(전화·다른 휴대폰)으로 이미 알린 거래처에 쓰세요.", "발송완료로 표시", "ok", () => { st[i] = 1; save(); paint(); toast(d.n + "을(를) 발송완료로 표시했습니다."); });
+}
+function askUnmark(i) {
+  const d = DATA[i];
+  ask("발송을 취소할까요?", d.n + (d.ph ? " (" + d.ph + ")" : ""), "발송완료 표시와 엑셀 '문자' 칸의 발송 기록을 지웁니다.<div class='warn'>이미 보낸 문자는 상대방 휴대폰에서 <b>취소되지 않습니다.</b></div>", "발송 취소", "r", () => { delete st[i]; save(); paint(); toast(d.n + " 발송완료 표시를 취소했습니다."); });
+}
+let lpT = null;
+$("list").addEventListener("pointerdown", e => {
+  const t = e.target.closest(".send"); if (!t) return;
+  const i = +t.dataset.i; if (!st[i]) return;
+  clearTimeout(lpT); lpT = setTimeout(() => { lpT = null; askUnmark(i); }, 650);
+});
+["pointerup", "pointercancel", "pointerleave"].forEach(ev => $("list").addEventListener(ev, () => { clearTimeout(lpT); lpT = null; }));
+$("list").addEventListener("contextmenu", e => { if (e.target.closest(".done .send")) e.preventDefault(); });
 function openCancel(i) {
   const d = DATA[i]; cxI = i;
   $("cxWho").textContent = d.n + (d.ph ? " (" + d.ph + ")" : "");
