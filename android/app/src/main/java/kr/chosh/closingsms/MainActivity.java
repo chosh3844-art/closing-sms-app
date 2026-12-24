@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
     private static final String ACTION_SENT = "kr.chosh.closingsms.SMS_SENT";
     private static final int REQ_FILE = 11;
     private static final int REQ_SMS = 12;
+    private static final int REQ_RCV = 13;
 
     private WebView web;
     private volatile String currentUrl = "";
@@ -167,6 +168,10 @@ public class MainActivity extends Activity {
             boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             js("window.__smsPerm && window.__smsPerm(" + ok + ")");
         }
+        if (requestCode == REQ_RCV) {
+            boolean ok = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            js("window.__replyPerm && window.__replyPerm(" + ok + ")");
+        }
     }
 
     // 메일 링크(https 또는 closingsms://)로 열렸으면 그 주소를, 아니면 첫 화면을 연다
@@ -257,6 +262,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean hasPermission() {
             return checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        /** 회신 확인: 받은 문자 읽기 권한 */
+        @JavascriptInterface
+        public boolean hasReplyPermission() {
+            return checkSelfPermission(Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
+        }
+
+        @JavascriptInterface
+        public void requestReplyPermission() {
+            runOnUiThread(() -> requestPermissions(new String[]{Manifest.permission.RECEIVE_SMS}, REQ_RCV));
+        }
+
+        /** 앱이 받아 둔 문자 목록 (번호·내용·시각). 우리 화면에서만 */
+        @JavascriptInterface
+        public String getReplies() {
+            if (!fromOurPage()) return "[]";
+            return SmsReplyReceiver.all(MainActivity.this);
         }
 
         @JavascriptInterface
