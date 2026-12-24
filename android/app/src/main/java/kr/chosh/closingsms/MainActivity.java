@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.view.View;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -69,7 +71,15 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 밝은 화면에 맞춰 위 상태 표시줄과 아래 단추 줄을 흰색으로
+        try {
+            getWindow().setStatusBarColor(Color.WHITE);
+            int f = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) { getWindow().setNavigationBarColor(Color.WHITE); f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR; }
+            getWindow().getDecorView().setSystemUiVisibility(f);
+        } catch (Exception ignored) {}
         web = new WebView(this);
+        web.setBackgroundColor(Color.rgb(248, 250, 252));
         setContentView(web);
 
         WebSettings s = web.getSettings();
