@@ -643,12 +643,15 @@ function askUnmark(i) {
   const sms = !d.k && d.p;
   ask("발송을 취소할까요?", d.n + (d.ph ? " (" + d.ph + ")" : ""), "발송완료 표시와 엑셀 '문자' 칸의 발송 기록을 지웁니다." + (sms ? "<br>이어서 <b>휴대폰 문자 앱</b>에서 이 거래처 문자 화면이 열립니다." : "") + "<div class='warn'>이미 보낸 문자는 상대방 휴대폰에서 <b>취소되지 않습니다.</b></div>", sms ? "발송 취소하고 문자 앱 열기" : "발송 취소", "r", () => {
     delete st[i]; save(); paint(); toast(d.n + " 발송완료 표시를 취소했습니다.");
-    if (sms) setTimeout(() => openSmsApp(d.p), 250);
+    if (sms) openSmsApp(d.p);
   });
 }
 function openSmsApp(p) {
   if (window.__demoSms) { window.__demoSms(p); return; }
-  try { location.href = "sms:" + p; } catch (x) { toast("문자 앱을 열지 못했습니다."); }
+  try { if (window.AndroidSms && window.AndroidSms.openSms) { window.AndroidSms.openSms(String(p)); return; } } catch (x) {}
+  // 누른 순간에 바로 열어야 휴대폰이 막지 않는다
+  try { const a = document.createElement("a"); a.href = "sms:" + p; a.style.display = "none"; document.body.appendChild(a); a.click(); a.remove(); }
+  catch (x) { try { location.href = "sms:" + p; } catch (y) { toast("문자 앱을 열지 못했습니다."); } }
 }
 let lpT = null;
 $("list").addEventListener("pointerdown", e => {
