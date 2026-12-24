@@ -698,8 +698,15 @@ function checkReplies() {
     if (raw == null || raw === REPLY_RAW) return;
     REPLY_RAW = raw;
     let o = null; try { o = JSON.parse(raw); } catch (x) { o = null; }
-    const arr = o && typeof o === "object" ? Object.values(o) : [];
-    REPLIES = arr.filter(r => r && r.p && r.t).map(r => ({ p: String(r.p), b: String(r.b || ""), t: +r.t }));
+    const ent = o && typeof o === "object" ? Object.entries(o) : [];
+    // 거래처 번호가 아닌 문자(인증번호·개인 문자 등)와 40일 지난 기록은 바로 지운다
+    const mine = new Set();
+    try { const c = (LIVEDATA && LIVEDATA.c) || {}; Object.keys(c).forEach(k => { const m = /^D(\d+)$/.exec(k); if (m && +m[1] >= 12) { const t = tail8(c[k]); if (t.length === 8) mine.add(t); } }); } catch (x) {}
+    const old = Date.now() - 40 * 86400000, del = {};
+    const keep = [];
+    ent.forEach(([id, r]) => { if (!r || !r.p) { del[id] = null; return; } const t8 = tail8(r.p); if ((mine.size && !mine.has(t8)) || (+r.t && +r.t < old)) del[id] = null; else keep.push(r); });
+    if (Object.keys(del).length && mine.size) fetch(repUrl(), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(del) }).catch(() => {});
+    REPLIES = keep.filter(r => r.t).map(r => ({ p: String(r.p), b: String(r.b || ""), t: +r.t }));
     afterReplies();
   }).catch(() => { repBusy = false; });
 }
