@@ -30,6 +30,20 @@ h1{margin:0;font-size:21px;line-height:1.3}
 .help{margin:12px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:12px;font-size:15px;line-height:1.65}
 .card{margin:10px 12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
 .card.done{background:var(--okbg);border-color:var(--okline)}
+.card.cl{padding:11px 12px;margin:6px 12px}
+.card.cl .info2,.card.cl .khint,.card.cl .row,.card.cl details{display:none}
+.card .top{flex-wrap:nowrap;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.card .top .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card.cl .top .nm{font-size:17px}
+.card.cl .top .amt{font-size:16px}
+.car{width:0;height:0;border-left:6px solid #94a3b8;border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .2s;flex:none}
+.card.op .car{transform:rotate(90deg)}
+.qs{flex:none;border:0;border-radius:9px;background:#1F3864;color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:8px 12px;margin-left:2px}
+.card.op .qs{display:none}
+.card.done .qs{background:none;color:#15803d;padding:8px 2px}
+.card.fail .qs{background:#b42318}
+.card.op .top{padding-bottom:4px}
+
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .nm{font-weight:700;font-size:19px}
 .no{color:var(--mut);font-size:15px;white-space:nowrap}
@@ -507,8 +521,8 @@ const NATIVE = (() => { try { return !!(window.AndroidSms && window.AndroidSms.a
 function render() {
   $("list").innerHTML = DATA.map((d, i) => {
     const href = "sms:" + d.p + "?body=" + encodeURIComponent(d.m);
-    return '<div class="card" id="c' + i + '">' +
-      '<div class="top"><span class="nm">' + esc(d.n) + (d.k ? '<span class="ktag">카톡</span>' : '') + '</span>' + (d.a ? '<span class="amt">' + esc(d.a) + '원</span>' : '') + '</div>' +
+    return '<div class="card cl" id="c' + i + '">' +
+      '<div class="top" data-o="' + i + '" role="button" tabindex="0" aria-expanded="false"><span class="car" aria-hidden="true"></span><span class="nm">' + esc(d.n) + (d.k ? '<span class="ktag">카톡</span>' : '') + '</span>' + (d.a ? '<span class="amt">' + esc(d.a) + '원</span>' : '') + '<button class="qs" type="button" id="q' + i + '" data-q="' + i + '"></button></div>' +
       '<div class="info2"><span class="who">' + [d.who ? esc(d.who) : "", esc(d.ph)].filter(Boolean).join(" &middot; ") + '<span class="tag" id="t' + i + '"></span></span>' +
       (d.p ? '<a class="call" href="tel:' + esc(d.p) + '" aria-label="' + esc(d.n) + ' 전화 걸기">' + PHONE_SVG + '</a>' : '') + '</div>' +
       (d.k ? '<div class="khint">카카오톡에서 이 거래처 대화방을 고르세요</div>' : '') +
@@ -537,7 +551,9 @@ function paint() {
   DATA.forEach((d, i) => {
     const on = !!st[i]; if (on) n++;
     const fl = !on && FAIL[i];
-    $("c" + i).className = "card" + (on ? " done" : "") + (fl ? " fail" : "");
+    const cEl = $("c" + i), open = cEl.classList.contains("op");
+    cEl.className = "card" + (open ? " op" : " cl") + (on ? " done" : "") + (fl ? " fail" : "");
+    $("q" + i).textContent = on ? "✓ 완료" : (SENDING[i] ? "보내는 중" : (fl ? "다시 보내기" : (d.k ? "카톡" : "보내기")));
     if (on) { $("s" + i).innerHTML = "✓ 발송완료" + (st[i] > 1e12 ? " " + sentHM(st[i]) : "") + ""; $("s" + i).setAttribute("aria-disabled", "true"); $("t" + i).textContent = ""; $("k" + i).textContent = "발송 취소"; return; }
     $("s" + i).textContent = d.k ? "카톡으로 보내기" : (SENDING[i] ? "보내는 중…" : (NATIVE ? "바로 보내기" : "문자 보내기"));
     $("s" + i).setAttribute("aria-disabled", "false");
@@ -573,7 +589,21 @@ function kakaoSend(i) {
   viaCopy();
 }
 
+function toggleCard(i) {
+  const c = $("c" + i); if (!c) return;
+  const open = !c.classList.contains("op");
+  c.classList.toggle("op", open); c.classList.toggle("cl", !open);
+  c.querySelector(".top").setAttribute("aria-expanded", open ? "true" : "false");
+}
 $("list").addEventListener("click", e => {
+  const q = e.target.closest("[data-q]");
+  if (q) { const i = +q.dataset.q; if (st[i] || SENDING[i]) { toggleCard(i); return; } const b = $("s" + i); if (b) b.click(); return; }
+  const o = e.target.closest("[data-o]");
+  if (o && !e.target.closest("a,button")) { toggleCard(+o.dataset.o); return; }
+});
+$("list").addEventListener("keydown", e => { const o = e.target.closest && e.target.closest("[data-o]"); if (o && e.target === o && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCard(+o.dataset.o); } });
+$("list").addEventListener("click", e => {
+  if (e.target.closest("[data-q]") || (e.target.closest("[data-o]") && !e.target.closest("a,button"))) return;
   const t = e.target.closest("[data-i]"); if (!t) return;
   const i = +t.dataset.i;
   if (t.classList.contains("kk")) { if (!st[i]) kakaoSend(i); }
