@@ -231,6 +231,8 @@ footer button{margin:4px}
 .cfb{display:block;width:100%;margin-top:8px;border:1px solid #c4b5fd;background:#fff;color:#6d28d9;border-radius:12px;font:inherit;font-size:15px;font-weight:700;padding:9px}
 .cfb.on{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
 .card.cl .cfb{display:none !important}
+.repRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #eef2f7;font-size:14px}
+.repRow .ex{margin:0;width:auto;padding:7px 12px;font-size:13px}
 /* ===== 밝은 화면 모양 (보내 주신 미리보기 참고) ===== */
 body{background:#f8fafc;color:#0f172a;font-family:"Pretendard",-apple-system,"Malgun Gothic","Noto Sans KR",sans-serif}
 header{background:#fff;color:#0f172a;border-bottom:1px solid #e2e8f0;box-shadow:none;border-radius:0}
@@ -326,6 +328,13 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <section id="logs" style="display:none"><div id="logList"></div></section>
 <section id="adm" style="display:none">
 <div class="gbox"><h2>엑셀 연결</h2><button class="ex" id="liveSet" type="button" style="margin:0;width:100%">엑셀 실시간 연결 설정</button></div>
+<div class="gbox" id="repBox"><h2>회신 자동 확인</h2>
+<div class="gsrc" style="margin:0 0 8px;line-height:1.6">플레이 스토어의 <b>매크로드로이드</b> 앱이 거래처 답장 문자를 이 앱으로 넘겨 줍니다. 아래 단추로 복사해서 매크로드로이드에 붙여 넣으세요.</div>
+<div class="repRow"><b>① 보낼 주소</b><button type="button" class="ex" id="repCpU">주소 복사</button></div>
+<div class="repRow"><b>② 첫째 보낼 내용 (번호만)</b><button type="button" class="ex" id="repCp1">내용 복사</button></div>
+<div class="repRow"><b>③ 둘째 보낼 내용 (번호와 답장)</b><button type="button" class="ex" id="repCp2">내용 복사</button></div>
+<button type="button" class="bb s" id="repTog" style="margin-top:10px"></button>
+<div class="gsrc" id="repStat" style="margin:6px 0 0"></div></div>
 <div class="gbox"><h2>마감금액 문자 내용</h2><textarea id="cmsg"></textarea><div class="gtools"><button type="button" id="cback">엑셀 문구로 되돌리기</button></div><div class="gsrc" id="csrc" style="margin:8px 0 0">{거래처}·{담당자}·{월}·{마감금액}·{요청일} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
 <div class="gbox"><h2>단체문자 내용</h2><textarea id="gmsg"></textarea><div class="gtools"><button type="button" id="gname">거래처 이름 넣기</button><button type="button" id="gwho">담당자 이름 넣기</button></div><div class="gsrc" style="margin:8px 0 0">{거래처}·{담당자} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
 <div class="gbox"><h2>앱으로 설치</h2>
@@ -625,13 +634,17 @@ function render() {
 
 // ---------------- 거래처 회신 (설치형 앱에서 받은 문자) ----------------
 let REPLIES = [], REPLY_RAW = "";
-const canReply = () => { try { return !!(window.AndroidSms && window.AndroidSms.getReplies); } catch (x) { return false; } };
-const replyOn = () => { try { return canReply() && window.AndroidSms.hasReplyPermission(); } catch (x) { return false; } };
+const REP_SETUP = "smsapp:repSetup";
+const canReply = () => { try { return !!LIVE && !isGasLive(); } catch (x) { return false; } };
+const replyOn = () => { if (!canReply()) return false; try { return localStorage.getItem(REP_SETUP) === "1"; } catch (x) { return false; } };
+const repUrl = () => LIVE ? LIVE.u.replace(/\/+$/, "") + "/sms/" + LIVE.k + "-rep.json" : "";
+const REP_BODY1 = '{"p":"{sms_number}","b":"","t":{".sv":"timestamp"}}';
+const REP_BODY2 = '{"p":"{sms_number}","b":"{sms_message}","t":{".sv":"timestamp"}}';
 function replyAskHtml() {
   if (!canReply() || replyOn()) return "";
   let off = false; try { off = localStorage.getItem("smsapp:replyAskOff") === "1"; } catch (x) {}
   if (off) return "";
-  return '<div class="rpask" id="rpask"><span>거래처가 보낸 <b>회신 문자</b>를 여기서 보려면 허용이 필요합니다.</span><button type="button" id="rpOn">회신 확인 켜기</button><button type="button" id="rpNo" class="x" aria-label="닫기">✕</button></div>';
+  return '<div class="rpask" id="rpask"><span>거래처 <b>회신 문자</b>를 자동으로 표시할 수 있습니다.</span><button type="button" id="rpOn">설정하기</button><button type="button" id="rpNo" class="x" aria-label="닫기">✕</button></div>';
 }
 const tail8 = v => String(v || "").replace(/[^0-9]/g, "").slice(-8);
 function replyOf(i) {
@@ -639,7 +652,9 @@ function replyOf(i) {
   if (!d || !t0 || t0 < 1e12 || !d.p) return null;
   const k = tail8(d.p); if (k.length < 8) return null;
   let best = null;
-  REPLIES.forEach(r => { if (tail8(r.p) === k && r.t >= t0 - 120000 && (!best || r.t > best.t)) best = r; });
+  const c = REPLIES.filter(r => tail8(r.p) === k && r.t >= t0 - 120000).sort((x, y) => y.t - x.t);
+  best = c[0] || null;
+  if (best && !best.b) { const w = c.find(r => r.b && Math.abs(r.t - best.t) <= 60000); if (w) best = w; }
   return best;
 }
 
@@ -674,21 +689,30 @@ function paintReply(i, on) {
   else { el.textContent = "확인 대기"; el.className = "rp wait"; }
   box.innerHTML = r ? '<div class="rbt">회신 ' + esc(sentHM(r.t)) + '</div><div class="rbb">' + esc(r.b) + '</div>' : "";
 }
+let repBusy = false;
 function checkReplies() {
-  if (!replyOn()) return;
-  let raw = "[]"; try { raw = String(window.AndroidSms.getReplies() || "[]"); } catch (x) { return; }
-  if (raw === REPLY_RAW) return;
-  REPLY_RAW = raw;
-  try { REPLIES = JSON.parse(raw).filter(r => r && r.p && r.t); } catch (x) { REPLIES = []; }
+  if (!replyOn() || repBusy || document.visibilityState === "hidden") return;
+  repBusy = true;
+  fetch(repUrl(), { cache: "no-store" }).then(r => r.ok ? r.text() : null).then(raw => {
+    repBusy = false;
+    if (raw == null || raw === REPLY_RAW) return;
+    REPLY_RAW = raw;
+    let o = null; try { o = JSON.parse(raw); } catch (x) { o = null; }
+    const arr = o && typeof o === "object" ? Object.values(o) : [];
+    REPLIES = arr.filter(r => r && r.p && r.t).map(r => ({ p: String(r.p), b: String(r.b || ""), t: +r.t }));
+    afterReplies();
+  }).catch(() => { repBusy = false; });
+}
+function afterReplies() {
   if (MODE === "rlog") showLogs("rep");
   else if (DATA.length && $("c0")) paint();
 }
 window.__replyPerm = ok => { toast(ok ? "회신 확인을 켰습니다. 지금부터 오는 회신 문자가 표시됩니다." : "허용하지 않아 회신은 표시되지 않습니다."); const a = $("rpask"); if (a && ok) a.remove(); checkReplies(); if (MODE === "rlog") showLogs("rep"); else if (DATA.length && $("c0")) paint(); };
 document.addEventListener("click", e => {
-  if (e.target.id === "rpOn") { try { window.AndroidSms.requestReplyPermission(); } catch (x) {} }
+  if (e.target.id === "rpOn") { showAdmin(); setTimeout(() => { const b = $("repBox"); if (b) b.scrollIntoView({ block: "start" }); }, 100); }
   else if (e.target.id === "rpNo") { try { localStorage.setItem("smsapp:replyAskOff", "1"); } catch (x) {} const a = $("rpask"); if (a) a.remove(); }
 });
-if (canReply()) { setInterval(checkReplies, 4000); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkReplies(); }); setTimeout(checkReplies, 500); }
+setInterval(checkReplies, 8000); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkReplies(); }); setTimeout(checkReplies, 1500);
 function nextIdx(kk) { return DATA.findIndex((d, i) => !!d.k === kk && !st[i]); }
 const leftCount = kk => DATA.filter((d, i) => !!d.k === kk && !st[i]).length;
 function setBtn(el, kk) {
@@ -1345,7 +1369,7 @@ function showLogs(kind) {
     $("logList").innerHTML = sent.length ? sent.map(x => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + (cm0[idOf(x.d)] ? '<span class="rp ok" style="margin-left:6px">✓ 확인 완료</span>' : '') + '</b><span>' + (x.t > 1e12 ? esc(sentHM(x.t)) : "") + '</span></div><div class="lgs">' + (x.d.a ? esc(x.d.a) + "원 · " : "") + esc(x.d.ph || "") + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>';
     return;
   }
-  if (!canReply()) {
+  if (!replyOn()) {
     let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
     const sent = mr.rows.filter(x => x.t);
     const ok = sent.filter(x => cm[idOf(x.d)]).sort((a, b) => cm[idOf(b.d)] - cm[idOf(a.d)]), wait = sent.filter(x => !cm[idOf(x.d)]);
@@ -1353,10 +1377,10 @@ function showLogs(kind) {
     const row = (x, done) => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + '<span class="rp ' + (done ? 'ok' : 'wait') + '" style="margin-left:6px">' + (done ? '✓ 확인 완료' : '확인 대기') + '</span></b><span>' + esc(sentHM(done ? cm[idOf(x.d)] : x.t)) + '</span></div><div class="lgs">' + (done ? '확인 표시한 시각' : '보낸 시각') + (x.d.ph ? ' · ' + esc(x.d.ph) : '') + '</div></div>';
     $("logList").innerHTML = (sent.length ? '' : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>') +
       ok.map(x => row(x, 1)).join("") + wait.map(x => row(x, 0)).join("") +
-      (sent.length ? '<div class="gsrc" style="margin:10px 16px;line-height:1.6">업체가 문자나 전화로 확인해 주면, [마감금액 문자]에서 그 거래처 줄을 펼쳐 <b>[업체 확인 완료]</b>를 누르세요.</div>' : '');
+      (sent.length ? '<div class="gsrc" style="margin:10px 16px;line-height:1.6">업체가 문자나 전화로 확인해 주면, [마감금액 문자]에서 그 거래처 줄을 펼쳐 <b>[업체 확인 완료]</b>를 누르세요.</div>' : '') +
+      (canReply() ? '<div class="gbox"><div class="gsrc" style="margin:0 0 8px">답장 문자를 자동으로 표시하려면 관리자에서 설정하세요.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 자동 확인 설정하기</button></div>' : '');
     return;
   }
-  if (!replyOn()) { $("meta").textContent = month + "회신"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0 0 10px">거래처 회신 문자를 보려면 허용이 필요합니다.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 확인 켜기</button></div>'; return; }
   checkReplies();
   const out = [];
   mr.rows.forEach(x => { if (!x.t || x.t < 1e12 || !x.d.p) return; const k = tail8(x.d.p); REPLIES.forEach(rp => { if (tail8(rp.p) === k && rp.t >= x.t - 120000) out.push({ d: x.d, rp }); }); });
@@ -1369,8 +1393,22 @@ function showLogs(kind) {
 }
 $("tbSent").addEventListener("click", () => showLogs("sent"));
 $("tbRep").addEventListener("click", () => showLogs("rep"));
+
+function paintRepBox() {
+  const on = replyOn(), ok = canReply();
+  $("repBox").style.display = ok ? "" : "none";
+  $("repTog").textContent = on ? "회신 자동 확인 끄기" : "설정 끝 · 회신 자동 확인 켜기";
+  $("repTog").className = on ? "bb g" : "bb s";
+  $("repStat").textContent = on ? ("켜짐 · 받은 회신 기록 " + REPLIES.length + "건") : "꺼짐 · 매크로드로이드 설정을 마친 뒤 켜 주세요";
+}
+const cpTxt = (t, what) => copyText(t, ok => toast(ok ? what + " 복사했습니다. 매크로드로이드 칸에 길게 눌러 붙여 넣으세요." : "복사가 안 됐습니다. 다시 눌러 주세요."));
+$("repCpU").addEventListener("click", () => cpTxt(repUrl(), "보낼 주소를"));
+$("repCp1").addEventListener("click", () => cpTxt(REP_BODY1, "첫째 보낼 내용을"));
+$("repCp2").addEventListener("click", () => cpTxt(REP_BODY2, "둘째 보낼 내용을"));
+$("repTog").addEventListener("click", () => { const on = !replyOn(); try { localStorage.setItem(REP_SETUP, on ? "1" : "0"); } catch (x) {} if (on) { REPLY_RAW = ""; checkReplies(); toast("회신 자동 확인을 켰습니다. 거래처 답장이 오면 몇 초 안에 표시됩니다."); } paintRepBox(); });
 function showAdmin() {
   MODE = "adm"; screen("adm");
+  try { paintRepBox(); } catch (x) {}
   $("cmsg").value = closeTpl(LIVEDATA && LIVEDATA.c ? LIVEDATA.c.B5 : "");
   if (!$("gmsg").value) { let m = null; try { m = localStorage.getItem(GMSG_KEY); } catch (x) {} $("gmsg").value = m || DEF_MSG; }
   $("ttl").textContent = "관리자"; $("meta").textContent = "연결 설정 · 앱 설치 · QR 설치";
