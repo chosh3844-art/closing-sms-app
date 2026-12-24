@@ -36,7 +36,7 @@ h1{margin:0;font-size:21px;line-height:1.3}
 .card .top{flex-wrap:nowrap;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .card .top .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card.cl .top .nm{font-size:17px}
-.card.cl .top .amt{font-size:16px}
+.card.cl .top .amt{font-size:20px;font-weight:800}
 .car{width:0;height:0;border-left:6px solid #94a3b8;border-top:5px solid transparent;border-bottom:5px solid transparent;transition:transform .2s;flex:none}
 .card.op .car{transform:rotate(90deg)}
 .qs{flex:none;border:0;border-radius:9px;background:#1F3864;color:#fff;font-family:inherit;font-size:14px;font-weight:700;padding:8px 12px;margin-left:2px}
@@ -78,7 +78,7 @@ h1{margin:0;font-size:21px;line-height:1.3}
 #toast.on{opacity:1}
 .info2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 12px}
 .info2 .who{color:var(--mut);font-size:15px;line-height:1.4}
-.top .amt{font-size:18px}
+.top .amt{font-size:21px;font-weight:800}
 .call{flex:none;width:44px;height:44px;border-radius:50%;background:#14783c;color:#fff;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 2px 6px rgba(20,120,60,.25);-webkit-tap-highlight-color:transparent}
 .call:active{transform:scale(.94);background:#0f6431}
 .call svg{width:22px;height:22px;display:block}
@@ -110,7 +110,7 @@ header h1{padding-right:46px}
 #gear{position:absolute;top:12px;right:12px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
 #gear svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gear.on{background:#fff;color:#1F3864}
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid #d6dce6;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(15,35,70,.06)}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #d6dce6;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(15,35,70,.06)}
 #tabs button{border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:700;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;cursor:pointer}
 #tabs svg{width:32px;height:32px;transition:fill .25s,stroke .25s;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tabs button{margin:0 3px;transition:background .25s,color .25s,transform .12s,box-shadow .25s}
@@ -234,6 +234,22 @@ footer button{margin:4px}
 .card.cl .cfb{display:none !important}
 .repRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #eef2f7;font-size:14px}
 .repRow .ex{margin:0;width:auto;padding:7px 12px;font-size:13px}
+#dash{padding:10px 12px 14px}
+.dcard{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px;text-align:center}
+.dlb{font-size:13px;color:#64748b}
+.ring{width:170px;height:170px;border-radius:50%;margin:8px auto 10px;display:flex;align-items:center;justify-content:center}
+.ring>div{width:134px;height:134px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font-size:36px;font-weight:800;line-height:1.1}
+.ring span{font-size:14px;color:#64748b}
+.dbig{font-size:32px;font-weight:800;letter-spacing:-.5px;color:#0f172a}
+.dtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.dtiles button{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:10px 4px;font:inherit;cursor:pointer}
+.dtiles span{display:block;font-size:12px;color:#64748b}
+.dtiles b{display:block;font-size:24px;font-weight:800}
+.cb{color:#2563eb}.cp{color:#7c3aed}.co{color:#ea580c}
+.dgo{width:100%;display:flex;justify-content:space-between;align-items:center;border:0;border-radius:14px;background:#2563eb;color:#fff;font:inherit;font-size:16px;font-weight:700;padding:14px 16px;cursor:pointer}
+.dgo span{font-size:22px}
+.dnote{text-align:center;font-size:13px;color:#64748b;margin-top:8px}
 /* ===== 밝은 화면 모양 (보내 주신 미리보기 참고) ===== */
 body{background:#f8fafc;color:#0f172a;font-family:"Pretendard",-apple-system,"Malgun Gothic","Noto Sans KR",sans-serif}
 header{background:#fff;color:#0f172a;border-bottom:1px solid #e2e8f0;box-shadow:none;border-radius:0}
@@ -310,10 +326,12 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 
 <div id="inst" style="display:none;margin:16px 12px 0"><button id="instBtn" class="bb k" type="button" style="margin:0">홈 화면에 앱 설치</button></div>
 <nav id="tabs" aria-label="메뉴">
+<button type="button" id="tbHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7 M5 10v10h5v-6h4v6h5V10"/></svg>홈</button>
 <button type="button" id="tbClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg>마감금액 문자</button>
 <button type="button" id="tbGrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c0-3 3-5 6-5s6 2 6 5 M16 5a3 3 0 0 1 0 6 M18 14c2 .5 3 2.5 3 5"/></svg>단체문자</button>
 <button type="button" id="tbLog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14 M21 3l-7 18-4-7-7-4z"/></svg>발송/회신 확인</button>
 </nav>
+<section id="dash" style="display:none"><div id="dashIn"></div></section>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
 <div id="needLink" class="gbox" style="display:none;text-align:left"><h2>엑셀과 아직 연결되지 않았습니다</h2>
 <div class="gsrc" style="margin:0 0 10px;line-height:1.6">설치형 앱은 크롬과 따로 저장되어, 처음 한 번 연결해야 합니다.<br>① 회사 컴퓨터 엑셀 <b>[문자 설정]</b> 시트에서 [휴대폰 연결 코드 만들기]를 누릅니다.<br>② 복사된 연결 코드를 카카오톡 '나와의 채팅' 등으로 휴대폰에 보냅니다.<br>③ 휴대폰에서 그 코드를 길게 눌러 복사한 뒤 아래 단추를 누릅니다.</div>
@@ -713,6 +731,7 @@ function checkReplies() {
   }).catch(() => { repBusy = false; });
 }
 function afterReplies() {
+  if (MODE === "dash") { showDash(); return; }
   if (MODE === "adm") { try { paintRepBox(); } catch (x) {} }
   if (MODE === "rlog") showLogs();
   else if (DATA.length && $("c0")) paint();
@@ -989,9 +1008,10 @@ function screen(which) {
   $("grp").style.display = which === "grp" ? "block" : "none";
   $("adm").style.display = which === "adm" ? "block" : "none";
   $("logs").style.display = which === "log" ? "block" : "none";
+  $("dash").style.display = which === "dash" ? "block" : "none";
   const list = which === "list";
-  const tab = which === "log" ? "tbLog" : which === "adm" ? "" : which === "grp" ? "tbGrp" : (list && (MODE === "lgrp" || MODE === "grp")) ? "tbGrp" : list ? "tbClose" : which === "home" ? "tbClose" : "";
-  ["tbClose", "tbGrp", "tbLog"].forEach(id => $(id).className = id === tab ? "on" : "");
+  const tab = which === "dash" ? "tbHome" : which === "log" ? "tbLog" : which === "adm" ? "" : which === "grp" ? "tbGrp" : (list && (MODE === "lgrp" || MODE === "grp")) ? "tbGrp" : list ? "tbClose" : which === "home" ? "tbHome" : "";
+  ["tbHome", "tbClose", "tbGrp", "tbLog"].forEach(id => $(id).className = id === tab ? "on" : "");
   $("gear").className = which === "adm" ? "on" : "";
   // 보낸 곳 숫자와 진행 막대는 거래처 목록 화면에서만 보임
   document.querySelector("header .bar").style.display = list ? "" : "none";
@@ -1127,8 +1147,8 @@ function guard() {
 }
 const anyOpen = () => ["cx", "instGuide", "lv"].find(id => $(id).style.display === "block");
 // 뒤로 가기: 열린 창 닫기 → 첫 화면(마감금액 문자)으로 → 첫 화면에서 누르면 [앱을 닫을까요?]
-const isRoot = () => MODE === "close" || MODE === "live";
-function goRoot() { if (LIVE && LIVEDATA) showLive(false); else showHome(); }
+const isRoot = () => MODE === "dash" || MODE === "close";
+function goRoot() { if (LIVE && LIVEDATA) showDash(); else showHome(); }
 function appBack() {
   if (exiting) return "no";
   if ($("qa").style.display === "block") { $("qa").style.display = "none"; qaFn = null; return "ok"; }
@@ -1253,9 +1273,10 @@ let LIVEFIRST = false;
 function liveApply(data) {
   LIVEDATA = data && data.c ? data : null;
   // 앱을 열고 엑셀 자료가 처음 들어오면 바로 마감금액 문자 현황으로
-  if (LIVEDATA && !LIVEFIRST) { LIVEFIRST = true; if (onHome()) { liveHome(); showLive(false); return; } }
+  if (LIVEDATA && !LIVEFIRST) { LIVEFIRST = true; if (onHome()) { liveHome(); showDash(); return; } }
   if (LIVEDATA) { try { const v = vendorsFromCells(LIVEDATA.c); if (v.length) localStorage.setItem("smsapp:vendors", JSON.stringify({ f: "실시간 엑셀 명단", v })); } catch (x) {} }
   liveHome();
+  if (MODE === "dash") showDash();
   if (MODE === "lgrp" && $("grp").style.display !== "none") showLiveGroup(true);
   if (MODE === "live" && $("list").style.display !== "none") {
     if (liveBusy()) { LIVEPEND = true; return; }
@@ -1415,6 +1436,43 @@ $("repTog").addEventListener("click", () => { const on = !replyOn(); try { local
 function paintSnd() { $("sndTog").textContent = sndOn() ? "여는 소리: 켜짐 (누르면 끄기)" : "여는 소리: 꺼짐 (누르면 켜기)"; }
 $("sndTog").addEventListener("click", () => { try { localStorage.setItem(SND_KEY, sndOn() ? "0" : "1"); } catch (x) {} paintSnd(); toast(sndOn() ? "앱을 열 때 소리가 납니다." : "앱을 열 때 소리가 나지 않습니다."); });
 $("sndTry").addEventListener("click", () => playBoing(true));
+
+// ---------------- 홈 (진행 원형) ----------------
+function showDash() {
+  if (!LIVE || !LIVEDATA) { showHome(); return; }
+  const mr = monthRecords(); if (!mr) { showHome(); return; }
+  MODE = "dash"; screen("dash");
+  $("ttl").textContent = (mr.r.month ? mr.r.month + " " : "") + "마감금액 확인"; liveMeta();
+  let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
+  const auto = replyOn();
+  const repOf = x => {
+    if (!auto || !x.t || x.t < 1e12 || !x.d.p) return null;
+    const k = tail8(x.d.p), c = REPLIES.filter(r => tail8(r.p) === k && r.t >= x.t - 120000).sort((p, q) => q.t - p.t);
+    let b = c[0] || null; if (b && !b.b) { const w = c.find(r => r.b && Math.abs(r.t - b.t) <= 60000); if (w) b = w; } return b;
+  };
+  const all = mr.rows.length, sent = mr.rows.filter(x => x.t);
+  let nOk = 0, nRep = 0;
+  sent.forEach(x => { const rp = repOf(x), v = cm[idOf(x.d)]; const ok = v === 0 ? false : (v ? true : !!(rp && CONF_OK.test(rp.b || ""))); if (ok) nOk++; else if (rp) nRep++; });
+  const nBad = (mr.r.bad || []).length, pct = all ? Math.round(sent.length * 100 / all) : 0;
+  const total = mr.r.ok.reduce((a, d) => a + (d.av || 0), 0);
+  const next = mr.rows.find(x => !x.t);
+  $("dashIn").innerHTML =
+    '<div class="dcard"><div class="dlb">' + esc(mr.r.month || "") + ' 발송 진행</div>' +
+    '<div class="ring" style="background:conic-gradient(#16a34a 0 ' + pct + '%,#e2e8f0 ' + pct + '% 100%)"><div><b>' + pct + '%</b><span>' + sent.length + ' / ' + all + '곳</span></div></div>' +
+    '<div class="dlb">마감금액 합계</div><div class="dbig">' + esc(fmtAmt(total)) + '원</div></div>' +
+    '<div class="dtiles"><button type="button" data-go="log"><span>' + (auto ? '회신 있음' : '확인 대기') + '</span><b class="cb">' + (auto ? nRep : Math.max(0, sent.length - nOk)) + '</b></button>' +
+    '<button type="button" data-go="log"><span>확인 완료</span><b class="cp">' + nOk + '</b></button>' +
+    '<button type="button" data-go="bad"><span>확인 필요</span><b class="co">' + nBad + '</b></button></div>' +
+    '<button type="button" class="dgo" data-go="list">' + (next ? '이어서 보내기 · 다음: ' + esc(next.d.n) : '모두 보냈습니다 · 목록 보기') + '<span>›</span></button>' +
+    (sent.length < all ? '<div class="dnote">안 보낸 곳 ' + (all - sent.length) + '곳</div>' : '');
+}
+$("dashIn").addEventListener("click", e => {
+  const b = e.target.closest("[data-go]"); if (!b) return;
+  const g = b.dataset.go;
+  if (g === "log") showLogs();
+  else { showLive(false); if (g === "bad") setTimeout(() => { const bb = $("badbox"); if (bb && bb.style.display !== "none") { bb.open = true; bb.scrollIntoView({ block: "center" }); } else toast("확인 필요한 거래처가 없습니다."); }, 150); }
+});
+$("tbHome").addEventListener("click", () => { if (LIVE && LIVEDATA) showDash(); else showHome(); });
 function showAdmin() {
   MODE = "adm"; screen("adm");
   try { paintSnd(); } catch (x) {}
