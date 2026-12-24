@@ -305,8 +305,8 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <nav id="tabs" aria-label="메뉴">
 <button type="button" id="tbClose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4z M4 7l8 6 8-6"/></svg>마감금액 문자</button>
 <button type="button" id="tbGrp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 19c0-3 3-5 6-5s6 2 6 5 M16 5a3 3 0 0 1 0 6 M18 14c2 .5 3 2.5 3 5"/></svg>단체문자</button>
-<button type="button" id="tbSent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14 M21 3l-7 18-4-7-7-4z"/></svg>발송 기록</button>
-<button type="button" id="tbRep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5"/></svg>회신 기록</button>
+<button type="button" id="tbSent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3 10 14 M21 3l-7 18-4-7-7-4z"/></svg>발송</button>
+<button type="button" id="tbRep"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z M8 9h8 M8 12h5"/></svg>회신</button>
 </nav>
 <section id="pick" style="margin:16px 12px;padding:0;background:none;box-shadow:none;border:0">
 <div id="needLink" class="gbox" style="display:none;text-align:left"><h2>엑셀과 아직 연결되지 않았습니다</h2>
@@ -1304,7 +1304,7 @@ function monthRecords() {
 function showLogs(kind) {
   MODE = kind === "sent" ? "slog" : "rlog"; screen(kind);
   const mr = monthRecords();
-  $("ttl").textContent = kind === "sent" ? "발송 기록" : "회신 기록";
+  $("ttl").textContent = kind === "sent" ? "발송" : "회신";
   if (!mr) { $("meta").textContent = "엑셀과 연결되면 이번 달 기록이 보입니다"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0">아직 엑셀 자료가 없습니다.</div></div>'; return; }
   const month = mr.r.month ? mr.r.month + " " : "";
   if (kind === "sent") {
@@ -1313,8 +1313,8 @@ function showLogs(kind) {
     $("logList").innerHTML = sent.length ? sent.map(x => '<div class="lg"><div class="lgt"><b>' + esc(x.d.n) + (x.d.k ? '<span class="ktag">카톡</span>' : '') + '</b><span>' + (x.t > 1e12 ? esc(sentHM(x.t)) : "") + '</span></div><div class="lgs">' + (x.d.a ? esc(x.d.a) + "원 · " : "") + esc(x.d.ph || "") + '</div></div>').join("") : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>';
     return;
   }
-  if (!canReply()) { $("meta").textContent = month + "회신 기록"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0;line-height:1.6">회신 문자는 <b>설치형 앱</b>에서만 볼 수 있습니다.<br>관리자(톱니바퀴)에서 [설치형 앱 내려받기(갤럭시)]로 설치해 주세요.</div></div>'; return; }
-  if (!replyOn()) { $("meta").textContent = month + "회신 기록"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0 0 10px">거래처 회신 문자를 보려면 허용이 필요합니다.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 확인 켜기</button></div>'; return; }
+  if (!canReply()) { $("meta").textContent = month + "회신"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0;line-height:1.6">회신 문자는 <b>설치형 앱</b>에서만 볼 수 있습니다.<br>관리자(톱니바퀴)에서 [설치형 앱 내려받기(갤럭시)]로 설치해 주세요.</div></div>'; return; }
+  if (!replyOn()) { $("meta").textContent = month + "회신"; $("logList").innerHTML = '<div class="gbox"><div class="gsrc" style="margin:0 0 10px">거래처 회신 문자를 보려면 허용이 필요합니다.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 확인 켜기</button></div>'; return; }
   checkReplies();
   const out = [];
   mr.rows.forEach(x => { if (!x.t || x.t < 1e12 || !x.d.p) return; const k = tail8(x.d.p); REPLIES.forEach(rp => { if (tail8(rp.p) === k && rp.t >= x.t - 120000) out.push({ d: x.d, rp }); }); });
