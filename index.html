@@ -345,6 +345,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="qrs"><div><div class="qr" id="qrWeb"></div><b>크롬 앱 주소</b></div><div><div class="qr" id="qrApk"></div><b>설치형 앱 내려받기</b></div></div>
 <div class="gsrc" id="qrUrl" style="margin:10px 2px 0;word-break:break-all"></div>
 <div class="gsrc" style="margin:6px 2px 0">엑셀 연결 코드는 QR에 들어가지 않습니다. 사람마다 [엑셀 실시간 연결 설정]을 따로 해야 합니다.</div></div>
+<div class="gbox"><h2>여는 소리</h2><div class="gsrc" style="margin:0 0 8px">앱을 열 때 아이콘이 튀면서 "통통" 소리가 납니다. 휴대폰이 무음이면 나지 않습니다.</div><div class="gtools" style="margin:0"><button type="button" id="sndTog"></button><button type="button" id="sndTry">소리 들어 보기</button></div></div>
 <div class="gbox"><h2>기타</h2><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
 </section>
 <section id="grp" style="display:none">
@@ -1410,8 +1411,13 @@ $("repCpU").addEventListener("click", () => cpTxt(repUrl(), "보낼 주소를"))
 $("repCp1").addEventListener("click", () => cpTxt(REP_BODY1, "첫째 보낼 내용을"));
 $("repCp2").addEventListener("click", () => cpTxt(REP_BODY2, "둘째 보낼 내용을"));
 $("repTog").addEventListener("click", () => { const on = !replyOn(); try { localStorage.setItem(REP_SETUP, on ? "1" : "0"); } catch (x) {} if (on) { REPLY_RAW = ""; checkReplies(); toast("회신 자동 확인을 켰습니다. 거래처 답장이 오면 몇 초 안에 표시됩니다."); } paintRepBox(); });
+
+function paintSnd() { $("sndTog").textContent = sndOn() ? "여는 소리: 켜짐 (누르면 끄기)" : "여는 소리: 꺼짐 (누르면 켜기)"; }
+$("sndTog").addEventListener("click", () => { try { localStorage.setItem(SND_KEY, sndOn() ? "0" : "1"); } catch (x) {} paintSnd(); toast(sndOn() ? "앱을 열 때 소리가 납니다." : "앱을 열 때 소리가 나지 않습니다."); });
+$("sndTry").addEventListener("click", () => playBoing(true));
 function showAdmin() {
   MODE = "adm"; screen("adm");
+  try { paintSnd(); } catch (x) {}
   try { paintRepBox(); } catch (x) {}
   $("cmsg").value = closeTpl(LIVEDATA && LIVEDATA.c ? LIVEDATA.c.B5 : "");
   if (!$("gmsg").value) { let m = null; try { m = localStorage.getItem(GMSG_KEY); } catch (x) {} $("gmsg").value = m || DEF_MSG; }
@@ -1435,10 +1441,34 @@ function liveInit() {
 isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
 showHome();
 // 여는 움직임: 통통 튀기
+// 여는 소리: 바닥에 닿을 때 "통", 사라질 때 "뿅" (소리 파일 없이 만듦)
+const SND_KEY = "smsapp:spSound";
+const sndOn = () => { try { return localStorage.getItem(SND_KEY) !== "0"; } catch (x) { return true; } };
+let ACX = null;
+function tone(ac, at, f1, f2, dur, vol, type) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(f1, at); o.frequency.exponentialRampToValueAtTime(f2, at + dur);
+  g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(ac.destination); o.start(at); o.stop(at + dur + 0.02);
+}
+function playBoing(force) {
+  if (!force && !sndOn()) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ACX = ACX || new AC();
+    const go = () => {
+      const t = ACX.currentTime + 0.02;
+      [[0.42, 0.5], [0.80, 0.33], [1.10, 0.2], [1.48, 0.14]].forEach(([d, v]) => tone(ACX, t + d, 220, 90, 0.16, v));
+      tone(ACX, t + 1.56, 420, 1300, 0.22, 0.22, "triangle");
+    };
+    if (ACX.state === "suspended") ACX.resume().then(go).catch(() => {}); else go();
+  } catch (x) {}
+}
 function playSplash() {
   const sp = $("splash"); if (!sp) return;
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   sp.className = ""; sp.style.display = "flex";
+  playBoing();
   const tx = sp.querySelector(".spTx"); tx.style.animation = "none"; void tx.offsetWidth; tx.style.animation = "";
   const bo = sp.querySelector(".spBo"); bo.querySelectorAll("svg,i").forEach(e => { e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; });
   clearTimeout(window.__spT1); clearTimeout(window.__spT2);
