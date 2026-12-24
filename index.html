@@ -60,6 +60,13 @@ footer{margin:18px 12px 48px;text-align:center}
 footer button{border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:10px;padding:11px 16px;font-family:inherit;font-size:15px}
 
 body{max-width:560px;margin:0 auto;background:#eef1f6;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+#splash{position:fixed;inset:0;z-index:100;background:#eef1f6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;animation:spOut .35s 1.25s forwards}
+#splash .spIc{width:112px;height:112px;animation:spIn 1.3s ease forwards}
+#splash .spTx{font-size:18px;font-weight:800;color:#1F3864;opacity:0;animation:spTx .9s .35s forwards}
+@keyframes spIn{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}38%{transform:scale(.94) rotate(-4deg);opacity:1}50%{transform:scale(1.02) rotate(2deg);opacity:1}62%{transform:scale(1);opacity:1}78%{transform:scale(1);opacity:1}100%{transform:translateY(-140px) scale(.45);opacity:0}}
+@keyframes spTx{0%{opacity:0;transform:translateY(8px)}40%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
 #tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #d6dce6;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(15,35,70,.06)}
 #tabs button{border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:700;color:#6b7280;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;border-radius:10px;cursor:pointer}
 #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -165,6 +172,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 </script>
 </head>
 <body>
+<div id="splash"><svg class="spIc" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb547"/><stop offset="1" stop-color="#f97316"/></linearGradient><linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="2.5" stdDeviation="2" flood-color="#000" flood-opacity=".28"/></filter></defs><rect width="100" height="100" rx="24" fill="url(#g)"/><rect width="100" height="100" rx="24" fill="url(#h)"/><g filter="url(#s)" transform="translate(0.0 0.0) scale(1.0)"><rect x="30" y="18" width="40" height="66" rx="9" fill="#1f2937"/><rect x="34" y="25" width="32" height="50" rx="4" fill="#fff"/><path d="M52 30h26a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H64l-8 7v-7h-4a6 6 0 0 1-6-6V36a6 6 0 0 1 6-6z" fill="#22c55e"/><path d="M56 41h20M56 47h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g></svg><div class="spTx">마감금액 문자</div></div>
 <header>
 <h1 id="ttl">마감금액 문자 발송 앱</h1>
 <div class="sub" id="meta">파일을 고르면 거래처 목록이 나옵니다</div>
@@ -1066,6 +1074,7 @@ function liveInit() {
 // ---------------- 홈 화면 설치 ----------------
 isStandalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
 showHome();
+setTimeout(() => { const sp = $("splash"); if (sp) sp.remove(); }, 1700);
 liveInit();
 openLink();
 $("instBtn").addEventListener("click", async () => {
