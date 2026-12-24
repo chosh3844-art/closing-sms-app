@@ -44,6 +44,7 @@ h1{margin:0;font-size:21px;line-height:1.3}
 .bb small{display:block;font-weight:500;font-size:13px;opacity:.9}
 #toast{position:fixed;left:12px;right:12px;bottom:18px;background:#1b1f24;color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;line-height:1.5;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
 #toast.on{opacity:1}
+.call{flex:none;width:58px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:10px;font-size:15px;font-weight:700;text-decoration:none}
 .chk{flex:none;width:92px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;font-family:inherit;font-size:15px;line-height:1.3;padding:6px}
 details{margin-top:10px;font-size:15px}
 summary{color:var(--navy);padding:6px 0;cursor:pointer}
@@ -374,7 +375,25 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 let DATA = [], KEY = "", st = {};
 const idOf = d => d.n + "|" + d.p;
+const sentHM = t => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+let SENTPREV = {};
+function sentKey(d) { return (LIVEMONTH + "_" + d.n + "_" + String(d.p || "").replace(/\D/g, "")).replace(/[.#$\[\]\/]/g, "_").slice(0, 200); }
+function pushSent() {
+  if (MODE !== "live" || !LIVE || isGasLive()) return;
+  const now = {}, patch = {}; let n = 0;
+  DATA.forEach((d, i) => { if (st[i]) now[idOf(d)] = 1; });
+  DATA.forEach((d, i) => {
+    const id = idOf(d);
+    if (now[id] && !SENTPREV[id]) { patch[sentKey(d)] = { n: d.n, p: String(d.p || ""), m: LIVEMONTH, k: d.k ? 1 : 0, t: { ".sv": "timestamp" } }; n++; }
+    else if (!now[id] && SENTPREV[id]) { patch[sentKey(d)] = null; n++; }
+  });
+  SENTPREV = now;
+  if (!n) return;
+  fetch(LIVE.u + "/sms/" + LIVE.k + "-sent.json", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).catch(() => {});
+}
 function save() {
+  DATA.forEach((d, i) => { if (st[i] === 1) st[i] = Date.now(); });
+  try { pushSent(); } catch (x) {}
   try {
     if (MODE === "live") { const m = {}; DATA.forEach((d, i) => { if (st[i]) m[idOf(d)] = st[i]; }); localStorage.setItem(KEY, JSON.stringify({ id: m })); }
     else localStorage.setItem(KEY, JSON.stringify(st));
@@ -392,6 +411,7 @@ function render() {
       '<div class="info">' + (d.who ? '담당 ' + esc(d.who) + (d.a ? ' &middot; ' : '') : '') + '<span class="amt">' + esc(d.a) + (d.a ? '원' : '') + '</span><span class="tag" id="t' + i + '"></span></div>' +
       (d.k ? '<div class="khint">카카오톡에서 이 거래처 대화방을 고르세요</div>' : '') +
       '<div class="row">' + (d.k ? '<button class="send kk" type="button" id="s' + i + '" data-i="' + i + '"></button>' : (NATIVE ? '<button class="send" type="button" id="s' + i + '" data-i="' + i + '"></button>' : '<a class="send" id="s' + i + '" data-i="' + i + '" href="' + esc(href) + '"></a>')) +
+      (d.p ? '<a class="call" href="tel:' + esc(d.p) + '" aria-label="' + esc(d.n) + ' 전화 걸기">📞 전화</a>' : '') +
       '<button class="chk" type="button" id="k' + i + '" data-i="' + i + '"></button></div>' +
       '<details><summary>보낼 문자 내용 보기</summary><pre>' + esc(d.m) + '</pre><button class="copy" type="button" data-i="' + i + '">내용 복사</button></details></div>';
   }).join("") || '<p class="empty">보낼 거래처가 없습니다.</p>';
@@ -418,7 +438,7 @@ function paint() {
     const fl = !on && FAIL[i];
     $("c" + i).className = "card" + (on ? " done" : "") + (fl ? " fail" : "");
     $("s" + i).textContent = d.k ? (on ? "카톡 다시 보내기" : "카톡으로 보내기") : (SENDING[i] ? "보내는 중…" : on ? "다시 보내기" : (NATIVE ? "바로 보내기" : "문자 보내기"));
-    $("t" + i).textContent = on ? "✓ 보냄" : (fl ? "✕ " + FAIL[i] : "");
+    $("t" + i).textContent = on ? "✓ 발송완료" + (st[i] > 1e12 ? " " + sentHM(st[i]) : "") : (fl ? "✕ " + FAIL[i] : "");
     $("k" + i).textContent = on ? "보냄 취소" : "보냄 표시";
   });
   setBtn($("bs"), false); setBtn($("bk"), true);
@@ -755,6 +775,7 @@ if (NATIVE) {
 // ---------------- 엑셀 실시간 연결 (파이어베이스 실시간 DB) ----------------
 const LIVE_KEY = "smsapp:live";
 let LIVESKIP = 0;
+let LIVEMONTH = "";
 let LIVE = null, LIVEDATA = null, LIVEES = null, LIVEOK = false, LIVEPEND = false, LIVETRY = 0;
 const hhmmss = t => { const d = new Date(t); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":"); };
 function parseLiveCode(text) {
@@ -876,6 +897,7 @@ function showLive(refresh) {
   let saved = {}; try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (x) {}
   const ids = saved.id || {};
   st = {}; DATA.forEach((d, i) => { if (ids[idOf(d)]) st[i] = ids[idOf(d)]; });
+  LIVEMONTH = r.month || ""; SENTPREV = {}; DATA.forEach((d, i) => { if (st[i]) SENTPREV[idOf(d)] = 1; });
   $("other").style.display = "none";
   render(); liveMeta();
   if (refresh) toast("엑셀 내용이 바뀌어 명단을 새로 불러왔습니다." + (before >= 0 && before !== DATA.length ? " (" + before + "곳 → " + DATA.length + "곳)" : ""));
