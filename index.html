@@ -29,9 +29,9 @@ h1{margin:0;font-size:21px;line-height:1.3}
 .tag{color:var(--ok);font-weight:700;margin-left:6px;white-space:nowrap}
 .row{display:flex;gap:8px}
 .send{flex:1;display:block;text-align:center;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:18px;padding:14px 8px;border-radius:10px}
-.done .send{background:#4f8a69}
+.done .send{background:#e3f3ea;color:#14783c;border:1px solid #9fd5b5;pointer-events:none;cursor:default}
 .send.kk{background:#FEE500;color:#3a1d1d;border:0;font-family:inherit;cursor:pointer}
-.done .send.kk{background:#e9dd7a}
+.done .send.kk{background:#e3f3ea;color:#14783c;border:1px solid #9fd5b5;pointer-events:none}
 .khint{font-size:13px;color:#7a5b00;margin:-4px 0 8px}
 .ktag{display:inline-block;font-size:12px;font-weight:700;color:#3a1d1d;background:#FEE500;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
 .bulk{margin:12px;padding:12px;background:#fff;border:2px solid #1F3864;border-radius:14px}
@@ -442,8 +442,9 @@ function paint() {
     const on = !!st[i]; if (on) n++;
     const fl = !on && FAIL[i];
     $("c" + i).className = "card" + (on ? " done" : "") + (fl ? " fail" : "");
-    $("s" + i).textContent = d.k ? (on ? "카톡 다시 보내기" : "카톡으로 보내기") : (SENDING[i] ? "보내는 중…" : on ? "다시 보내기" : (NATIVE ? "바로 보내기" : "문자 보내기"));
-    $("t" + i).textContent = on ? "✓ 발송완료" + (st[i] > 1e12 ? " " + sentHM(st[i]) : "") : (fl ? "✕ " + FAIL[i] : "");
+    $("s" + i).textContent = on ? "✓ 발송완료" + (st[i] > 1e12 ? " " + sentHM(st[i]) : "") : d.k ? "카톡으로 보내기" : (SENDING[i] ? "보내는 중…" : (NATIVE ? "바로 보내기" : "문자 보내기"));
+    $("s" + i).setAttribute("aria-disabled", on ? "true" : "false");
+    $("t" + i).textContent = on ? "" : (fl ? "✕ " + FAIL[i] : "");
     $("k" + i).textContent = on ? "보냄 취소" : "보냄 표시";
   });
   setBtn($("bs"), false); setBtn($("bk"), true);
@@ -473,8 +474,8 @@ function kakaoSend(i) {
 $("list").addEventListener("click", e => {
   const t = e.target.closest("[data-i]"); if (!t) return;
   const i = +t.dataset.i;
-  if (t.classList.contains("kk")) kakaoSend(i);
-  else if (t.classList.contains("send")) { if (NATIVE) { e.preventDefault(); sendOne(i); } else { st[i] = 1; save(); setTimeout(paint, 400); } }
+  if (t.classList.contains("kk")) { if (!st[i]) kakaoSend(i); }
+  else if (t.classList.contains("send")) { if (st[i]) { e.preventDefault(); return; } if (NATIVE) { e.preventDefault(); sendOne(i); } else { st[i] = 1; save(); setTimeout(paint, 400); } }
   else if (t.classList.contains("chk")) { if (st[i]) openCancel(i); else { st[i] = 1; save(); paint(); } }
   else if (t.classList.contains("copy")) copyText(DATA[i].m, ok => { t.textContent = ok ? "복사되었습니다" : "길게 눌러 복사하세요"; setTimeout(() => t.textContent = "내용 복사", 2500); });
 });
