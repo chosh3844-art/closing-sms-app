@@ -226,8 +226,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="qrs"><div><div class="qr" id="qrWeb"></div><b>크롬 앱 주소</b></div><div><div class="qr" id="qrApk"></div><b>설치형 앱 내려받기</b></div></div>
 <div class="gsrc" id="qrUrl" style="margin:10px 2px 0;word-break:break-all"></div>
 <div class="gsrc" style="margin:6px 2px 0">엑셀 연결 코드는 QR에 들어가지 않습니다. 사람마다 [엑셀 실시간 연결 설정]을 따로 해야 합니다.</div></div>
-<div class="gbox"><h2>기타</h2><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button>
-<button class="ex" id="exitBtn" type="button" style="margin:10px 0 0;width:100%">앱 종료</button></div>
+<div class="gbox"><h2>기타</h2><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
 </section>
 <section id="grp" style="display:none">
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
@@ -866,18 +865,24 @@ function guard() {
   if (exiting) return;
   const ua = navigator.userActivation;
   if (ua && !ua.isActive) return;
-  const want = onHome() ? 0 : 1;
+  const want = 1;
   let d = depth();
   while (d < want) { d++; try { history.pushState({ d }, ""); } catch (x) { break; } }
 }
 const anyOpen = () => ["cx", "instGuide", "lv"].find(id => $(id).style.display === "block");
-window.addEventListener("popstate", () => {
-  if (exiting) return;
+// 뒤로 가기: 열린 창 닫기 → 첫 화면(마감금액 문자)으로 → 첫 화면에서 누르면 [앱을 닫을까요?]
+const isRoot = () => MODE === "close" || MODE === "live";
+function goRoot() { if (LIVE && LIVEDATA) showLive(false); else showHome(); }
+function appBack() {
+  if (exiting) return "no";
+  if ($("qa").style.display === "block") { $("qa").style.display = "none"; qaFn = null; return "ok"; }
   const m = anyOpen();
-  if (m) { if (m === "cx") closeCancel(); else $(m).style.display = "none"; return; }
-  const d = depth();
-  if (!onHome() && d < 1) showHome();
-});
+  if (m) { if (m === "cx") closeCancel(); else $(m).style.display = "none"; return "ok"; }
+  if (!isRoot()) { goRoot(); return "ok"; }
+  askExit(); return "ok";
+}
+window.appBack = appBack;
+window.addEventListener("popstate", () => { if (!exiting && depth() < 1) appBack(); });
 ["pointerup", "click", "keydown"].forEach(ev => document.addEventListener(ev, () => setTimeout(guard, 0), true));
 function unsentCount() {
   if (!LIVE || !LIVEDATA) return -1;
@@ -886,17 +891,17 @@ function unsentCount() {
     return r.ok.filter(d => !ids[idOf(d)]).length;
   } catch (x) { return -1; }
 }
-$("exitBtn").addEventListener("click", () => {
+function askExit() {
   const n = unsentCount();
   ask("앱을 닫을까요?", "", n > 0 ? "아직 안 보낸 곳이 <b>" + n + "곳</b> 있습니다." : n === 0 ? "이번 달 보낼 곳에 모두 보냈습니다." : "", "닫기", "s", doExit);
-});
+}
 function doExit() {
   exiting = true;
   try { window.close(); } catch (x) {}
   const d = depth();
   if (d > 0) history.go(-d);
   try { if (window.AndroidSms && window.AndroidSms.exitApp) { window.AndroidSms.exitApp(); return; } } catch (x) {}
-  setTimeout(() => toast("휴대폰 뒤로 가기를 누르면 닫힙니다."), 150);
+  setTimeout(() => toast("뒤로 가기를 한 번 더 누르면 닫힙니다."), 150);
 }
 $("bye").addEventListener("click", () => { $("bye").style.display = "none"; exiting = false; showHome(); });
 window.addEventListener("pagehide", () => { exiting = false; });
