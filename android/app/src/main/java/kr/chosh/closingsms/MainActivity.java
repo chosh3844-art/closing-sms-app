@@ -293,6 +293,12 @@ public class MainActivity extends Activity {
             }
         }
 
+        /** 앱 종료 확인 창에서 [닫기]를 누르면 앱을 닫음 */
+        @JavascriptInterface
+        public void exitApp() {
+            runOnUiThread(() -> finishAndRemoveTask());
+        }
+
         /** 카카오톡 공유 창 바로 열기 */
         @JavascriptInterface
         public void shareKakao(String text) {
