@@ -230,6 +230,17 @@ footer button{margin:4px}
 .lgb{font-size:14px;margin-top:6px;background:#eff6ff;border-radius:10px;padding:7px 9px;white-space:pre-wrap;word-break:break-all}
 #tabs button{font-size:11.5px}
 .rp.ok{background:#7c3aed;color:#fff;padding:2px 8px}
+.rp.chkr{background:#ea580c;color:#fff;padding:2px 8px}
+.rbox.chkr{background:#fff7ed;border-color:#fdba74}
+.rbox.chkr .rbt,.lgb.chkr .lgbt{color:#c2410c}
+.lgb.chkr{background:#fff7ed}
+.amtc{flex:none;text-align:right;line-height:1.15}
+.amtc small{display:block;font-size:11px;font-weight:600;color:#64748b}
+.dchk{width:100%;display:flex;justify-content:space-between;align-items:center;border:1px solid #fdba74;border-radius:14px;background:#fff7ed;color:#c2410c;font:inherit;font-size:15px;font-weight:700;padding:11px 16px;margin:0 0 10px;cursor:pointer}
+.sub{padding-right:48px}
+#hBad{flex:none;white-space:nowrap}
+.xadd{display:grid;gap:8px}
+.xadd select,.xadd input{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:11px 10px;font:inherit;font-size:16px;background:#fff;color:#0f172a}
 .cfb{display:block;width:100%;margin-top:8px;border:1px solid #c4b5fd;background:#fff;color:#6d28d9;border-radius:12px;font:inherit;font-size:15px;font-weight:700;padding:9px}
 .cfb.on{background:#f1f5f9;border-color:#cbd5e1;color:#475569}
 .card.cl .cfb{display:none !important}
@@ -356,6 +367,10 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="repRow"><b>③ 둘째 보낼 내용 (번호와 답장)</b><button type="button" class="ex" id="repCp2">내용 복사</button></div>
 <button type="button" class="bb s" id="repTog" style="margin-top:10px"></button>
 <div class="gsrc" id="repStat" style="margin:6px 0 0"></div></div>
+<div class="gbox" id="xBox"><h2>답장 번호 추가</h2>
+<div class="gsrc" style="margin:0 0 8px;line-height:1.6">엑셀 번호와 <b>다른 번호로 답장하는 거래처</b>의 번호를 넣으세요. 넣은 뒤에 오는 답장부터 자동으로 확인됩니다. 문자는 지금처럼 엑셀 번호로만 보냅니다.</div>
+<div class="xadd"><select id="xSel" aria-label="거래처 고르기"></select><input id="xNum" type="tel" inputmode="tel" placeholder="답장 오는 번호" aria-label="답장 오는 번호"><button type="button" class="bb s" id="xAdd" style="margin:0">번호 추가</button></div>
+<div id="xList" style="margin-top:10px"></div></div>
 <div class="gbox"><h2>마감금액 문자 내용</h2><textarea id="cmsg"></textarea><div class="gtools"><button type="button" id="cback">엑셀 문구로 되돌리기</button></div><div class="gsrc" id="csrc" style="margin:8px 0 0">{거래처}·{담당자}·{월}·{마감금액}·{요청일} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
 <div class="gbox"><h2>단체문자 내용</h2><textarea id="gmsg"></textarea><div class="gtools"><button type="button" id="gname">거래처 이름 넣기</button><button type="button" id="gwho">담당자 이름 넣기</button></div><div class="gsrc" style="margin:8px 0 0">{거래처}·{담당자} 자리는 보낼 때 거래처마다 바뀝니다.</div></div>
 <div class="gbox"><h2>앱으로 설치</h2>
@@ -367,7 +382,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="gsrc" id="qrUrl" style="margin:10px 2px 0;word-break:break-all"></div>
 <div class="gsrc" style="margin:6px 2px 0">엑셀 연결 코드는 QR에 들어가지 않습니다. 사람마다 [엑셀 실시간 연결 설정]을 따로 해야 합니다.</div></div>
 <div class="gbox"><h2>여는 소리</h2><div class="gsrc" style="margin:0 0 8px">앱을 열 때 아이콘이 튀면서 "통통" 소리가 납니다. 휴대폰이 무음이면 나지 않습니다.</div><div class="gtools" style="margin:0"><button type="button" id="sndTog"></button><button type="button" id="sndTry">소리 들어 보기</button></div></div>
-<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 86</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
+<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 87</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
 </section>
 <section id="grp" style="display:none">
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
@@ -640,7 +655,7 @@ function render() {
   $("list").innerHTML = rpAsk + DATA.map((d, i) => {
     const href = "sms:" + d.p + "?body=" + encodeURIComponent(d.m);
     return '<div class="card cl" id="c' + i + '">' +
-      '<div class="top" data-o="' + i + '" role="button" tabindex="0" aria-expanded="false"><span class="car" aria-hidden="true"></span><span class="nm">' + esc(d.n) + (d.k ? '<span class="ktag">카톡</span>' : '') + '</span>' + (d.a ? '<span class="amt">' + esc(d.a) + '원</span>' : '') + '<span class="qcol"><span class="rp" id="r' + i + '"></span><button class="qs" type="button" id="q' + i + '" data-q="' + i + '"></button></span></div>' +
+      '<div class="top" data-o="' + i + '" role="button" tabindex="0" aria-expanded="false"><span class="car" aria-hidden="true"></span><span class="nm">' + esc(d.n) + (d.k ? '<span class="ktag">카톡</span>' : '') + '</span>' + (d.a ? '<span class="amtc"><span class="amt">' + esc(d.a) + '원</span><small>공급가</small></span>' : '') + '<span class="qcol"><span class="rp" id="r' + i + '"></span><button class="qs" type="button" id="q' + i + '" data-q="' + i + '"></button></span></div>' +
       '<div class="rbox" id="rb' + i + '"></div>' +
       '<div class="info2"><span class="who">' + [d.who ? esc(d.who) : "", esc(d.ph)].filter(Boolean).join(" &middot; ") + '<span class="tag" id="t' + i + '"></span></span>' +
       (d.p ? '<a class="call" href="tel:' + esc(d.p) + '" aria-label="' + esc(d.n) + ' 전화 걸기">' + PHONE_SVG + '</a>' : '') + '</div>' +
@@ -668,46 +683,50 @@ function replyAskHtml() {
   return '<div class="rpask" id="rpask"><span>거래처 <b>회신 문자</b>를 자동으로 표시할 수 있습니다.</span><button type="button" id="rpOn">설정하기</button><button type="button" id="rpNo" class="x" aria-label="닫기">✕</button></div>';
 }
 const tail8 = v => String(v || "").replace(/[^0-9]/g, "").slice(-8);
-function replyOf(i) {
-  const d = DATA[i], t0 = st[i];
-  if (!d || !t0 || t0 < 1e12 || !d.p) return null;
-  const k = tail8(d.p); if (k.length < 8) return null;
-  let best = null;
-  const c = REPLIES.filter(r => tail8(r.p) === k && r.t >= t0 - 120000).sort((x, y) => y.t - x.t);
-  best = c[0] || null;
-  if (best && !best.b) { const w = c.find(r => r.b && Math.abs(r.t - best.t) <= 60000); if (w) best = w; }
-  return best;
+// 거래처별 '추가 번호' (엑셀과 다른 번호로 답장하는 곳). 휴대폰에만 저장
+const XNUM_KEY = "smsapp:xnum";
+function xnums() { try { return JSON.parse(localStorage.getItem(XNUM_KEY) || "{}") || {}; } catch (x) { return {}; } }
+function tailsOf(d) { return [d.p].concat(xnums()[d.n] || []).map(tail8).filter(k => k.length === 8); }
+// 답장에 '다르다·틀리다·수정' 같은 말이나 물음이 있으면 직접 읽어야 하는 답장으로 본다
+const REP_NEG = /(다른|틀린|잘못된?|누락된?|빠진|수정|정정|차이|오류|문제|착오|변경|이상)[가-힣]*\s*([가-힣]+\s*)?(없|않)[가-힣]*|다름이?\s*아니[가-힣]*/g;
+const REP_BAD = /다릅|다르|달라|다른|틀(립|리|려|린|렸|림)|안\s*맞|맞지\s*(않|안)|상이|차이|불일치|오류|잘못|착오|누락|빠[졌진져]|수정|정정|변경|취소|보류|아닌|아닙|아니(에|예|네)|문제|이상\s*(있|하|합)|재확인|다시\s*확인|확인\s*(이\s*)?(안|못)|확인\s*(후|하고|해\s*보)[가-힣\s]*(연락|말씀|회신|답변|알려|보겠|볼게)|확인\s*해?\s*(보겠|볼게)|(전화|통화|연락)\s*(좀\s*)?(부탁|주세요|주십|바랍)|[?？]/;
+const CONF_OK = /확인\s*(했|하였|됐|되었|완료|드렸|드립니다|합니다)|이상\s*(없|무)|맞(습니다|아요|네요)|문제\s*없/;
+const repBad = b => REP_BAD.test(String(b || "").replace(REP_NEG, " "));
+// 돌려주는 값: { r: 보여 줄 답장, st: 0 답장 없음 · 2 답장 확인 필요 · 3 확인 완료 }
+function judge(d, t0) {
+  if (!d || !t0 || t0 < 1e12 || !replyOn()) return { r: null, st: 0 };
+  const ks = tailsOf(d); if (!ks.length) return { r: null, st: 0 };
+  const c = REPLIES.filter(r => ks.includes(tail8(r.p)) && r.t >= t0 - 120000).sort((x, y) => y.t - x.t);
+  if (!c.length) return { r: null, st: 0 };
+  const w = c.filter(r => r.b);
+  const bi = w.findIndex(r => repBad(r.b));
+  // 다르다는 답장 뒤에 '확인했습니다' 같은 답장이 다시 와야 완료로 바뀐다
+  if (bi >= 0 && !w.slice(0, bi).some(r => CONF_OK.test(r.b))) return { r: w[bi], st: 2 };
+  let best = c[0];
+  if (!best.b) { const z = w.find(r => Math.abs(r.t - best.t) <= 60000); if (z) best = z; }
+  return { r: best, st: 3 };
 }
+const replyOf = i => judge(DATA[i], st[i]).r;
 
 // ---------------- 업체 확인 완료 ----------------
-const CONF_OK = /확인\s*(했|하였|됐|되었|완료|드렸|드립니다|합니다)|이상\s*(없|무)|맞(습니다|아요|네요)|문제\s*없/;
 function confKey() { try { return KEY ? KEY + ":conf" : ""; } catch (x) { return ""; } }
 function confMap() { const k = confKey(); if (!k) return {}; try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (x) { return {}; } }
-function setConf(i, on) {
-  const k = confKey(); if (!k) return; const m = confMap(), id = idOf(DATA[i]);
-  if (on) m[id] = Date.now(); else m[id] = 0;
-  try { localStorage.setItem(k, JSON.stringify(m)); } catch (x) {}
-}
-// 0: 표시 없음, 1: 회신 대기, 2: 회신 있음, 3: 확인 완료
+// 0: 표시 없음, 1: 확인 대기, 2: 답장 확인 필요, 3: 확인 완료
 function confState(i) {
   if (!st[i]) return 0;
-  const m = confMap(), id = idOf(DATA[i]);
-  if (m[id]) return 3;
-  const r = replyOf(i);
-  if (r) return 3;
-  return 1;
+  if (confMap()[idOf(DATA[i])]) return 3;
+  return judge(DATA[i], st[i]).st || 1;
 }
+const repText = r => r.b ? esc(r.b) : "답장 내용은 넘어오지 않았습니다. 휴대폰 문자 앱에서 확인하세요.";
 function paintReply(i, on) {
   const el = $("r" + i), box = $("rb" + i); if (!el) return;
-  const cb = $("cf" + i);
-  if (!on) { el.textContent = ""; el.className = "rp"; box.innerHTML = ""; if (cb) cb.style.display = "none"; return; }
+  if (!on) { el.textContent = ""; el.className = "rp"; box.innerHTML = ""; box.className = "rbox"; return; }
   const cs = confState(i), r = replyOf(i);
-  if (cb) { cb.style.display = ""; cb.textContent = cs === 3 ? "확인 완료 취소" : "업체 확인 완료"; cb.className = "cfb" + (cs === 3 ? " on" : ""); }
   if (cs === 3) { el.textContent = "✓ 확인 완료"; el.className = "rp ok"; }
-  else if (cs === 2) { el.textContent = "✓ 확인 완료"; el.className = "rp ok"; }
-  else if (replyOn() && !DATA[i].k) { el.textContent = "확인 대기"; el.className = "rp wait"; }
+  else if (cs === 2) { el.textContent = "! 답장 확인"; el.className = "rp chkr"; }
   else { el.textContent = "확인 대기"; el.className = "rp wait"; }
-  box.innerHTML = r ? '<div class="rbt">회신 ' + esc(sentHM(r.t)) + '</div><div class="rbb">' + esc(r.b) + '</div>' : "";
+  box.className = "rbox" + (cs === 2 ? " chkr" : "");
+  box.innerHTML = r ? '<div class="rbt">회신 ' + esc(sentHM(r.t)) + '</div><div class="rbb">' + repText(r) + '</div>' : "";
 }
 let repBusy = false;
 function checkReplies() {
@@ -722,7 +741,7 @@ function checkReplies() {
     REP_ALL += ent.filter(([id]) => !REP_SEENID[id] && (REP_SEENID[id] = 1)).length;
     // 거래처 번호가 아닌 문자(인증번호·개인 문자 등)와 40일 지난 기록은 바로 지운다
     const mine = new Set();
-    try { const c = (LIVEDATA && LIVEDATA.c) || {}; Object.keys(c).forEach(k => { const m = /^D(\d+)$/.exec(k); if (m && +m[1] >= 12) { const t = tail8(c[k]); if (t.length === 8) mine.add(t); } }); } catch (x) {}
+    try { const c = (LIVEDATA && LIVEDATA.c) || {}; Object.keys(c).forEach(k => { const m = /^D(\d+)$/.exec(k); if (m && +m[1] >= 12) { const t = tail8(c[k]); if (t.length === 8) mine.add(t); } }); if (mine.size) Object.values(xnums()).forEach(a => a.forEach(p => mine.add(tail8(p)))); } catch (x) {}
     const old = Date.now() - 40 * 86400000, del = {};
     const keep = [];
     ent.forEach(([id, r]) => { if (!r || !r.p) { del[id] = null; return; } const t8 = tail8(r.p); if ((mine.size && !mine.has(t8)) || (+r.t && +r.t < old)) del[id] = null; else keep.push(r); });
@@ -777,8 +796,8 @@ function paint() {
   $("hA").textContent = DATA.length; $("hB").textContent = n; $("hC").textContent = left;
   $("hCw").className = left > 0 ? "left" : "done";
   $("hCw").querySelector("i").textContent = left > 0 ? "남은 곳" : "남은 곳 ✓";
-  let cfn = 0; DATA.forEach((d, i) => { if (confState(i) === 3) cfn++; });
-  $("hPct").textContent = (DATA.length ? Math.round(n * 100 / DATA.length) : 0) + "% 발송" + (n ? " · 업체 확인 완료 " + cfn + "곳" : "");
+  let cfn = 0, cfb = 0; DATA.forEach((d, i) => { const c = confState(i); if (c === 3) cfn++; else if (c === 2) cfb++; });
+  $("hPct").textContent = (DATA.length ? Math.round(n * 100 / DATA.length) : 0) + "% 발송" + (n ? " · 확인 완료 " + cfn + (cfb ? " · 답장 확인 " + cfb : "") : "");
   $("bar").style.width = (DATA.length ? n * 100 / DATA.length : 0) + "%";
 }
 function copyText(text, cb) {
@@ -808,8 +827,6 @@ function toggleCard(i) {
   c.querySelector(".top").setAttribute("aria-expanded", open ? "true" : "false");
 }
 $("list").addEventListener("click", e => {
-  const cf = e.target.closest("[data-cf]");
-  if (cf) { const i = +cf.dataset.cf; const was = confState(i) === 3; setConf(i, !was); paint(); toast(DATA[i].n + (was ? " 확인 완료 표시를 지웠습니다." : " 업체 확인 완료로 표시했습니다.")); return; }
   const q = e.target.closest("[data-q]");
   if (q) { const i = +q.dataset.q; if (st[i] || SENDING[i]) { toggleCard(i); return; } const b = $("s" + i); if (b) b.click(); return; }
   const o = e.target.closest("[data-o]");
@@ -817,7 +834,7 @@ $("list").addEventListener("click", e => {
 });
 $("list").addEventListener("keydown", e => { const o = e.target.closest && e.target.closest("[data-o]"); if (o && e.target === o && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); toggleCard(+o.dataset.o); } });
 $("list").addEventListener("click", e => {
-  if (e.target.closest("[data-q]") || e.target.closest("[data-cf]") || (e.target.closest("[data-o]") && !e.target.closest("a,button"))) return;
+  if (e.target.closest("[data-q]") || (e.target.closest("[data-o]") && !e.target.closest("a,button"))) return;
   const t = e.target.closest("[data-i]"); if (!t) return;
   const i = +t.dataset.i;
   if (t.classList.contains("kk")) { if (!st[i]) kakaoSend(i); }
@@ -1396,27 +1413,21 @@ function showLogs() {
   const month = mr.r.month ? mr.r.month + " " : "";
   let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
   const auto = replyOn();
-  const repOf = x => {
-    if (!auto || !x.t || x.t < 1e12 || !x.d.p) return null;
-    const k = tail8(x.d.p), c = REPLIES.filter(r => tail8(r.p) === k && r.t >= x.t - 120000).sort((p, q) => q.t - p.t);
-    let b = c[0] || null; if (b && !b.b) { const w = c.find(r => r.b && Math.abs(r.t - b.t) <= 60000); if (w) b = w; } return b;
-  };
   const sent = mr.rows.filter(x => x.t).map(x => {
-    const rp = repOf(x), v = cm[idOf(x.d)];
-    const ok = !!v || !!rp;
-    const st2 = ok ? 3 : rp ? 2 : 1;
+    const J = judge(x.d, x.t), rp = J.r, v = cm[idOf(x.d)];
+    const st2 = v ? 3 : J.st || 1;
     return { x, rp, st2, okT: v || (rp && rp.t) || 0, last: Math.max(x.t, rp ? rp.t : 0, +v || 0) };
   });
   const n3 = sent.filter(o => o.st2 === 3).length, n2 = sent.filter(o => o.st2 === 2).length, n1 = sent.length - n3 - n2, left = mr.rows.length - sent.length;
-  $("meta").textContent = month + "보냄 " + sent.length + " · 확인 완료 " + n3 + " · 확인 대기 " + (n1 + n2) + " · 안 보냄 " + left;
+  $("meta").textContent = month + "보냄 " + sent.length + " · 확인 완료 " + n3 + " · 확인 대기 " + n1 + (n2 ? " · 답장 확인 " + n2 : "") + " · 안 보냄 " + left;
   const order = { 2: 0, 1: 1, 3: 2 };
   sent.sort((a, b) => order[a.st2] - order[b.st2] || b.last - a.last);
-  const badge = o => o.st2 === 3 ? '<span class="rp ok">✓ 확인 완료</span>' : o.st2 === 2 ? '<span class="rp ok">✓ 확인 완료</span>' : '<span class="rp wait">' + '확인 대기' + '</span>';
+  const badge = o => o.st2 === 3 ? '<span class="rp ok">✓ 확인 완료</span>' : o.st2 === 2 ? '<span class="rp chkr">! 답장 확인</span>' : '<span class="rp wait">' + '확인 대기' + '</span>';
   $("logList").innerHTML = (sent.length ? sent.map(o => '<div class="lg"><div class="lgt"><b>' + esc(o.x.d.n) + (o.x.d.k ? '<span class="ktag">카톡</span>' : '') + '</b>' + badge(o) + '</div>' +
       '<div class="lgs">보냄 ' + (o.x.t > 1e12 ? esc(sentHM(o.x.t)) : "") + (o.x.d.a ? ' · ' + esc(o.x.d.a) + '원' : '') + (o.st2 === 3 && o.okT ? ' · 확인 ' + esc(sentHM(o.okT)) : '') + '</div>' +
-      (o.rp && o.rp.b ? '<div class="lgb"><span class="lgbt">회신 ' + esc(sentHM(o.rp.t)) + '</span>' + esc(o.rp.b) + '</div>' : '') + '</div>').join("")
+      (o.rp ? '<div class="lgb' + (o.st2 === 2 ? ' chkr' : '') + '"><span class="lgbt">회신 ' + esc(sentHM(o.rp.t)) + '</span>' + repText(o.rp) + '</div>' : '') + '</div>').join("")
     : '<div class="gbox"><div class="gsrc" style="margin:0">이번 달 아직 보낸 곳이 없습니다.</div></div>') +
-    (sent.length ? '<div class="gsrc" style="margin:10px 16px;line-height:1.6">거래처가 문자로 답장하면 자동으로 <b>업체 확인 완료</b>가 됩니다.</div>' : '') +
+    (sent.length ? '<div class="gsrc" style="margin:10px 16px;line-height:1.6">거래처가 문자로 답장하면 자동으로 <b>확인 완료</b>가 됩니다. 금액이 다르다거나 묻는 답장은 주황색 <b>답장 확인</b>으로 표시되고, 그 뒤 확인했다는 답장이 오면 확인 완료로 바뀝니다.</div>' : '') +
     (canReply() && !auto ? '<div class="gbox"><div class="gsrc" style="margin:0 0 8px">답장 문자를 자동으로 표시하려면 관리자에서 설정하세요.</div><button class="bb s" type="button" id="rpOn" style="margin:0">회신 자동 확인 설정하기</button></div>' : '');
 }
 $("tbLog").addEventListener("click", () => showLogs());
@@ -1434,6 +1445,33 @@ $("repCp1").addEventListener("click", () => cpTxt(REP_BODY1, "첫째 보낼 내�
 $("repCp2").addEventListener("click", () => cpTxt(REP_BODY2, "둘째 보낼 내용을"));
 $("repTog").addEventListener("click", () => { const on = !replyOn(); try { localStorage.setItem(REP_SETUP, on ? "1" : "0"); } catch (x) {} if (on) { REPLY_RAW = ""; checkReplies(); toast("회신 자동 확인을 켰습니다. 거래처 답장이 오면 몇 초 안에 표시됩니다."); } paintRepBox(); });
 
+function xVendors() { return LIVEDATA && LIVEDATA.c ? vendorsFromCells(LIVEDATA.c) : []; }
+function paintXBox() {
+  const v = xVendors(), m = xnums(), cur = $("xSel").value;
+  $("xSel").innerHTML = '<option value="">' + (v.length ? "거래처 고르기" : "엑셀과 연결되면 거래처가 나옵니다") + "</option>" + [...new Set(v.map(d => d.n))].map(n => '<option value="' + esc(n) + '">' + esc(n) + "</option>").join("");
+  $("xSel").value = cur; if ($("xSel").selectedIndex < 0) $("xSel").value = "";
+  $("xList").innerHTML = Object.keys(m).map(n => m[n].map(p => '<div class="repRow"><span><b>' + esc(n) + "</b> " + esc(fmtPhone(p)) + '</span><button type="button" class="ex" data-xn="' + esc(n) + '" data-xp="' + esc(p) + '">빼기</button></div>').join("")).join("");
+}
+$("xAdd").addEventListener("click", () => {
+  const n = $("xSel").value, p = cleanPhone($("xNum").value);
+  if (!n) { toast("거래처를 먼저 골라 주세요."); return; }
+  if (!validPhone(p)) { toast("전화번호를 다시 확인해 주세요."); return; }
+  const m = xnums(), k = tail8(p);
+  const own = xVendors().find(d => tail8(d.p) === k), oth = Object.keys(m).find(x => m[x].some(q => tail8(q) === k));
+  if (own || oth) { toast("이미 " + (own ? own.n : oth) + "에 들어 있는 번호입니다."); return; }
+  m[n] = (m[n] || []).concat(p);
+  try { localStorage.setItem(XNUM_KEY, JSON.stringify(m)); } catch (x) { toast("저장하지 못했습니다."); return; }
+  $("xNum").value = ""; $("xSel").value = ""; REPLY_RAW = ""; paintXBox(); checkReplies(); toast(n + "의 답장 번호를 추가했습니다.");
+});
+$("xList").addEventListener("click", e => {
+  const b = e.target.closest("[data-xn]"); if (!b) return;
+  const n = b.dataset.xn, p = b.dataset.xp;
+  ask("답장 번호를 뺄까요?", n + " " + fmtPhone(p), "이 번호로 온 답장은 더 이상 표시되지 않습니다.", "빼기", "r", () => {
+    const m = xnums(); m[n] = (m[n] || []).filter(q => q !== p); if (!m[n].length) delete m[n];
+    try { localStorage.setItem(XNUM_KEY, JSON.stringify(m)); } catch (x) {}
+    paintXBox(); toast("답장 번호를 뺐습니다.");
+  });
+});
 function paintSnd() { $("sndTog").textContent = sndOn() ? "여는 소리: 켜짐 (누르면 끄기)" : "여는 소리: 꺼짐 (누르면 켜기)"; }
 $("sndTog").addEventListener("click", () => { try { localStorage.setItem(SND_KEY, sndOn() ? "0" : "1"); } catch (x) {} paintSnd(); toast(sndOn() ? "앱을 열 때 소리가 납니다." : "앱을 열 때 소리가 나지 않습니다."); });
 $("sndTry").addEventListener("click", () => playBoing(true));
@@ -1446,14 +1484,9 @@ function showDash() {
   $("ttl").textContent = (mr.r.month ? mr.r.month + " " : "") + "마감금액 확인"; liveMeta();
   let cm = {}; try { cm = JSON.parse(localStorage.getItem("smsapp:live:" + LIVE.k + ":" + mr.r.month + ":conf") || "{}") || {}; } catch (x) {}
   const auto = replyOn();
-  const repOf = x => {
-    if (!auto || !x.t || x.t < 1e12 || !x.d.p) return null;
-    const k = tail8(x.d.p), c = REPLIES.filter(r => tail8(r.p) === k && r.t >= x.t - 120000).sort((p, q) => q.t - p.t);
-    let b = c[0] || null; if (b && !b.b) { const w = c.find(r => r.b && Math.abs(r.t - b.t) <= 60000); if (w) b = w; } return b;
-  };
   const all = mr.rows.length, sent = mr.rows.filter(x => x.t);
   let nOk = 0, nRep = 0;
-  sent.forEach(x => { const rp = repOf(x), v = cm[idOf(x.d)]; const ok = !!v || !!rp; if (ok) nOk++; else if (rp) nRep++; });
+  sent.forEach(x => { const z = cm[idOf(x.d)] ? 3 : judge(x.d, x.t).st; if (z === 3) nOk++; else if (z === 2) nRep++; });
   const nBad = (mr.r.bad || []).length, pct = all ? Math.round(sent.length * 100 / all) : 0;
   const total = mr.r.ok.reduce((a, d) => a + (d.av || 0), 0);
   const next = mr.rows.find(x => !x.t);
@@ -1462,9 +1495,10 @@ function showDash() {
     '<div class="ring" style="background:conic-gradient(#16a34a 0 ' + pct + '%,#e2e8f0 ' + pct + '% 100%)"><div><b>' + pct + '%</b><span>' + sent.length + ' / ' + all + '곳</span></div></div>' +
     '<div class="dlb">마감금액 합계</div><div class="dbig">' + esc(fmtAmt(total)) + '원</div></div>' +
     '<div class="dtiles"><button type="button" data-go="list"><span>전체</span><b>' + all + '</b></button><button type="button" data-go="log"><span>보냄</span><b class="cg">' + sent.length + '</b></button><button type="button" data-go="list"' + (all - sent.length ? '' : ' class="dall"') + '><span>남음' + (all - sent.length ? '' : ' ✓') + '</span><b class="co">' + (all - sent.length) + '</b></button></div>' +
-'<div class="dtiles"><button type="button" data-go="log"><span>확인 대기</span><b class="cb">' + Math.max(0, sent.length - nOk) + '</b></button>' +
+'<div class="dtiles"><button type="button" data-go="log"><span>확인 대기</span><b class="cb">' + Math.max(0, sent.length - nOk - nRep) + '</b></button>' +
     '<button type="button" data-go="log"><span>확인 완료</span><b class="cp">' + nOk + '</b></button>' +
     '<button type="button" data-go="bad"><span>확인 필요</span><b class="co">' + nBad + '</b></button></div>' +
+    (nRep ? '<button type="button" class="dchk" data-go="log">! 답장 확인 ' + nRep + '곳 · 읽어 보세요<span>›</span></button>' : '') +
     (next ? '<button type="button" class="dgo" data-go="list">이어서 보내기 · 다음: ' + esc(next.d.n) + '<span>›</span></button>' : '<div class="ddone">✓ 이번 달 모두 보냈습니다</div>') +
     '';
 }
@@ -1479,6 +1513,7 @@ function showAdmin() {
   MODE = "adm"; screen("adm");
   try { paintSnd(); } catch (x) {}
   try { paintRepBox(); } catch (x) {}
+  try { paintXBox(); } catch (x) {}
   $("cmsg").value = closeTpl(LIVEDATA && LIVEDATA.c ? LIVEDATA.c.B5 : "");
   if (!$("gmsg").value) { let m = null; try { m = localStorage.getItem(GMSG_KEY); } catch (x) {} $("gmsg").value = m || DEF_MSG; }
   $("ttl").textContent = "관리자"; $("meta").textContent = "연결 설정 · 앱 설치 · QR 설치";
