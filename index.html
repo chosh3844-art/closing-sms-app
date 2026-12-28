@@ -367,7 +367,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="gsrc" id="qrUrl" style="margin:10px 2px 0;word-break:break-all"></div>
 <div class="gsrc" style="margin:6px 2px 0">엑셀 연결 코드는 QR에 들어가지 않습니다. 사람마다 [엑셀 실시간 연결 설정]을 따로 해야 합니다.</div></div>
 <div class="gbox"><h2>여는 소리</h2><div class="gsrc" style="margin:0 0 8px">앱을 열 때 아이콘이 튀면서 "통통" 소리가 납니다. 휴대폰이 무음이면 나지 않습니다.</div><div class="gtools" style="margin:0"><button type="button" id="sndTog"></button><button type="button" id="sndTry">소리 들어 보기</button></div></div>
-<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 85</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
+<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 86</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
 </section>
 <section id="grp" style="display:none">
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
@@ -692,7 +692,6 @@ function setConf(i, on) {
 function confState(i) {
   if (!st[i]) return 0;
   const m = confMap(), id = idOf(DATA[i]);
-  if (m[id] === 0) { const r0 = replyOf(i); return r0 ? 2 : 1; }
   if (m[id]) return 3;
   const r = replyOf(i);
   if (r) return 3;
@@ -705,8 +704,8 @@ function paintReply(i, on) {
   const cs = confState(i), r = replyOf(i);
   if (cb) { cb.style.display = ""; cb.textContent = cs === 3 ? "확인 완료 취소" : "업체 확인 완료"; cb.className = "cfb" + (cs === 3 ? " on" : ""); }
   if (cs === 3) { el.textContent = "✓ 확인 완료"; el.className = "rp ok"; }
-  else if (cs === 2) { el.textContent = "회신 있음"; el.className = "rp yes"; }
-  else if (replyOn() && !DATA[i].k) { el.textContent = "회신 대기"; el.className = "rp wait"; }
+  else if (cs === 2) { el.textContent = "✓ 확인 완료"; el.className = "rp ok"; }
+  else if (replyOn() && !DATA[i].k) { el.textContent = "확인 대기"; el.className = "rp wait"; }
   else { el.textContent = "확인 대기"; el.className = "rp wait"; }
   box.innerHTML = r ? '<div class="rbt">회신 ' + esc(sentHM(r.t)) + '</div><div class="rbb">' + esc(r.b) + '</div>' : "";
 }
@@ -1404,7 +1403,7 @@ function showLogs() {
   };
   const sent = mr.rows.filter(x => x.t).map(x => {
     const rp = repOf(x), v = cm[idOf(x.d)];
-    const ok = v === 0 ? false : (v ? true : !!rp);
+    const ok = !!v || !!rp;
     const st2 = ok ? 3 : rp ? 2 : 1;
     return { x, rp, st2, okT: v || (rp && rp.t) || 0, last: Math.max(x.t, rp ? rp.t : 0, +v || 0) };
   });
@@ -1412,7 +1411,7 @@ function showLogs() {
   $("meta").textContent = month + "보냄 " + sent.length + " · 확인 완료 " + n3 + " · 확인 대기 " + (n1 + n2) + " · 안 보냄 " + left;
   const order = { 2: 0, 1: 1, 3: 2 };
   sent.sort((a, b) => order[a.st2] - order[b.st2] || b.last - a.last);
-  const badge = o => o.st2 === 3 ? '<span class="rp ok">✓ 확인 완료</span>' : o.st2 === 2 ? '<span class="rp yes">회신 있음</span>' : '<span class="rp wait">' + (auto && !o.x.d.k ? '회신 대기' : '확인 대기') + '</span>';
+  const badge = o => o.st2 === 3 ? '<span class="rp ok">✓ 확인 완료</span>' : o.st2 === 2 ? '<span class="rp ok">✓ 확인 완료</span>' : '<span class="rp wait">' + '확인 대기' + '</span>';
   $("logList").innerHTML = (sent.length ? sent.map(o => '<div class="lg"><div class="lgt"><b>' + esc(o.x.d.n) + (o.x.d.k ? '<span class="ktag">카톡</span>' : '') + '</b>' + badge(o) + '</div>' +
       '<div class="lgs">보냄 ' + (o.x.t > 1e12 ? esc(sentHM(o.x.t)) : "") + (o.x.d.a ? ' · ' + esc(o.x.d.a) + '원' : '') + (o.st2 === 3 && o.okT ? ' · 확인 ' + esc(sentHM(o.okT)) : '') + '</div>' +
       (o.rp && o.rp.b ? '<div class="lgb"><span class="lgbt">회신 ' + esc(sentHM(o.rp.t)) + '</span>' + esc(o.rp.b) + '</div>' : '') + '</div>').join("")
@@ -1454,7 +1453,7 @@ function showDash() {
   };
   const all = mr.rows.length, sent = mr.rows.filter(x => x.t);
   let nOk = 0, nRep = 0;
-  sent.forEach(x => { const rp = repOf(x), v = cm[idOf(x.d)]; const ok = v === 0 ? false : (v ? true : !!rp); if (ok) nOk++; else if (rp) nRep++; });
+  sent.forEach(x => { const rp = repOf(x), v = cm[idOf(x.d)]; const ok = !!v || !!rp; if (ok) nOk++; else if (rp) nRep++; });
   const nBad = (mr.r.bad || []).length, pct = all ? Math.round(sent.length * 100 / all) : 0;
   const total = mr.r.ok.reduce((a, d) => a + (d.av || 0), 0);
   const next = mr.rows.find(x => !x.t);
