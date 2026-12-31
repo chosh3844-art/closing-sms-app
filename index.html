@@ -105,7 +105,8 @@ body{max-width:560px;margin:0 auto;background:#f8fafc;padding-bottom:calc(76px +
 @keyframes spOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#splash{display:none}}
 body.haslist,body.hasgrp{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
-#gready{position:fixed;left:0;right:0;max-width:536px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;margin:0 auto;width:calc(100% - 24px);padding:14px 8px;font-size:18px;box-shadow:0 -4px 16px rgba(15,35,70,.18)}
+#gbar{position:fixed;left:0;right:0;max-width:536px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:30;margin:0 auto;width:calc(100% - 24px);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+#gbar .bb{margin:0;padding:14px 6px;font-size:17px;box-shadow:0 -4px 16px rgba(15,35,70,.18)}
 
 header h1{padding-right:46px}
 #gear{position:absolute;top:12px;right:12px;width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
@@ -378,12 +379,12 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="gsrc" id="qrUrl" style="margin:10px 2px 0;word-break:break-all"></div>
 <div class="gsrc" style="margin:6px 2px 0">엑셀 연결 코드는 QR에 들어가지 않습니다. 사람마다 [엑셀 실시간 연결 설정]을 따로 해야 합니다.</div></div>
 <div class="gbox"><h2>여는 소리</h2><div class="gsrc" style="margin:0 0 8px">앱을 열 때 아이콘이 튀면서 "통통" 소리가 납니다. 휴대폰이 무음이면 나지 않습니다.</div><div class="gtools" style="margin:0"><button type="button" id="sndTog"></button><button type="button" id="sndTry">소리 들어 보기</button></div></div>
-<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 89</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
+<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 90</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
 </section>
 <section id="grp" style="display:none">
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
 <div class="gbox" id="gpick" style="display:none"><h2>2. 보낼 거래처 고르기 <span class="gcnt" id="gcnt"></span></h2><div class="gtools" style="margin:0 0 6px"><button type="button" id="gall">전체 선택</button><button type="button" id="gnone">전체 해제</button></div><div id="glist"></div></div>
-<button class="bb s main" id="gready" type="button">단체문자 바로 보내기<small id="greadySub">고른 거래처에 차례로 바로 보냄</small></button>
+<div id="gbar"><button class="bb s main" id="gready" type="button">단체문자 바로 보내기<small id="greadySub">고른 거래처에 차례로 바로 보냄</small></button><button class="bb k main" id="gkk" type="button" style="display:none"></button></div>
 <button class="ex" id="ghome" type="button">처음 화면으로</button>
 </section>
 
@@ -554,6 +555,18 @@ function fmtPhone(s) {
 }
 const isSkip = v => ["X", "×", "제외"].includes(String(v == null ? "" : v).trim().toUpperCase());
 const isKakao = v => /카톡|카카오/.test(String(v == null ? "" : v));
+// 엑셀 [단체문자] 시트에서 카톡으로 정한 거래처는 마감금액 문자도 카톡으로 보낸다 (이름으로 맞춤, 휴대폰에 기억)
+const KK_KEY = "smsapp:kakaoNames";
+const nameKey = v => String(v == null ? "" : v).replace(/\(주\)|㈜|주식회사|\s/g, "");
+const grpKakao = x => (typeof x[3] === "string" ? isKakao(x[3]) : !!x[3]) || isKakao(x[2]);
+function kakaoNames() { try { return JSON.parse(localStorage.getItem(KK_KEY) || "{}") || {}; } catch (x) { return {}; } }
+function learnKakao(g) {
+  if (!g || !Array.isArray(g.r) || !g.r.length) return;
+  const m = kakaoNames(), was = JSON.stringify(m);
+  g.r.forEach(x => { const n = nameKey(x && x[0]); if (!n) return; if (grpKakao(x)) m[n] = 1; else delete m[n]; });
+  if (JSON.stringify(m) !== was) { try { localStorage.setItem(KK_KEY, JSON.stringify(m)); } catch (x) {} }
+}
+const kakaoRow = (cells, r) => isKakao(cells["H" + r]) || isKakao(cells["D" + r]) || !!kakaoNames()[nameKey(cells["B" + r])];
 
 const CMSG_KEY = "smsapp:closemsg", CMSG_X = "smsapp:closemsg:xls";
 function closeTpl(x) {
@@ -576,7 +589,7 @@ function build(cells) {
     const phoneRaw = cells["D" + r];
     if (!name && (phoneRaw == null || phoneRaw === "")) continue;
     if (isSkip(cells["G" + r])) continue;
-    const kk = isKakao(cells["H" + r]);
+    const kk = kakaoRow(cells, r);
     const p = cleanPhone(phoneRaw);
     const amt = amountOf(cells["E" + r]);
     const req = dateText(cells["F" + r]) || reqCommon;
@@ -605,7 +618,7 @@ function vendorsFromCells(cells) {
     const name = String(cells["B" + r] == null ? "" : cells["B" + r]).trim();
     const p = cleanPhone(cells["D" + r]);
     if (!name && !p) continue;
-    const kk = isKakao(cells["H" + r]);
+    const kk = kakaoRow(cells, r);
     if (!kk && !validPhone(p)) continue;
     out.push({ n: name || fmtPhone(p), who: String(cells["C" + r] || "").trim(), p, ph: fmtPhone(p), k: kk ? 1 : 0 });
   }
@@ -759,7 +772,7 @@ const leftCount = kk => DATA.filter((d, i) => !!d.k === kk && !st[i]).length;
 function setBtn(el, kk) {
   const tot = DATA.filter(d => !!d.k === kk).length;
   el.style.display = tot ? "block" : "none";
-  const i = nextIdx(kk), label = kk ? "카톡 이어 보내기" : (NATIVE ? (MODE === "lgrp" || MODE === "grp" ? "단체문자 바로 보내기" : "문자 전체 바로 보내기") : "문자 이어 보내기");
+  const i = nextIdx(kk), label = kk ? "카톡으로 보내기" : (NATIVE ? (MODE === "lgrp" || MODE === "grp" ? "단체문자 바로 보내기" : "문자 전체 바로 보내기") : "문자 이어 보내기");
   if (!kk && NATIVE && bulkRun) { el.className = "bb stop"; el.innerHTML = "멈추기<small>보내는 중 " + bulkDone + " / " + bulkTot + "</small>"; el.dataset.n = i; return; }
   el.dataset.n = i;
   if (i < 0) { el.className = "bb off"; el.innerHTML = label + "<small>모두 보냈습니다</small>"; if (!kk) el.removeAttribute("href"); return; }
@@ -921,7 +934,7 @@ function askBulk() {
   const left = DATA.filter((d, i) => !d.k && !st[i]).length;
   if (!left) { toast("보낼 문자 거래처가 없습니다."); return; }
   const kk = DATA.filter((d, i) => d.k && !st[i]).length;
-  $("nbBody").innerHTML = "아직 안 보낸 <b>문자 " + left + "곳</b>에 차례로 바로 보냅니다.<br>한 곳씩 3초 간격으로 보내며, 중간에 [멈추기]를 누를 수 있습니다." + (kk ? "<br><br>카톡 " + kk + "곳은 따로 [카톡 이어 보내기]로 보내 주세요." : "");
+  $("nbBody").innerHTML = "아직 안 보낸 <b>문자 " + left + "곳</b>에 차례로 바로 보냅니다.<br>한 곳씩 3초 간격으로 보내며, 중간에 [멈추기]를 누를 수 있습니다." + (kk ? "<br><br>카톡 " + kk + "곳은 따로 [카톡으로 보내기]로 보내 주세요." : "");
   $("nb").style.display = "block";
 }
 $("nbNo").addEventListener("click", () => { $("nb").style.display = "none"; });
@@ -1062,7 +1075,11 @@ function drawVendors() {
 function countSel() {
   const n = VEND.filter((v, i) => VSEL[i]).length;
   $("gcnt").textContent = n + " / " + VEND.length + "곳";
-  $("gready").innerHTML = "단체문자 바로 보내기<small>고른 " + n + "곳 " + (NATIVE ? "차례로 바로 보냄" : "· 다음 화면에서 차례로") + "</small>";
+  // 카톡 거래처는 [카톡으로 보내기] 단추로 따로 보낸다
+  const kn = VEND.filter((v, i) => VSEL[i] && v.k).length, mn = n - kn;
+  $("gready").style.display = mn || !kn ? "" : "none"; $("gkk").style.display = kn ? "" : "none";
+  $("gkk").innerHTML = "카톡으로 보내기<small>고른 " + kn + "곳 · 한 곳씩</small>";
+  $("gready").innerHTML = "단체문자 바로 보내기<small>고른 " + mn + "곳 " + (NATIVE ? "차례로 바로 보냄" : "· 다음 화면에서 차례로") + "</small>";
 }
 async function loadVendors(f) {
   try {
@@ -1089,9 +1106,11 @@ $("gwho").addEventListener("click", () => insertAt("{담당자}"));
 $("cmsg").addEventListener("input", () => { try { localStorage.setItem(CMSG_KEY, $("cmsg").value); } catch (x) {} });
 $("cback").addEventListener("click", () => { try { localStorage.removeItem(CMSG_KEY); } catch (x) {} $("cmsg").value = closeTpl(LIVEDATA && LIVEDATA.c ? LIVEDATA.c.B5 : ""); toast("엑셀 문구로 되돌렸습니다."); });
 $("gmsg").addEventListener("input", () => { try { localStorage.setItem(GMSG_KEY, $("gmsg").value); } catch (x) {} });
-$("gready").addEventListener("click", () => {
+$("gready").addEventListener("click", () => startGroup(0));
+$("gkk").addEventListener("click", () => startGroup(1));
+function startGroup(kk) {
   const msg = $("gmsg").value.trim();
-  const sel = VEND.filter((v, i) => VSEL[i]);
+  const sel = VEND.filter((v, i) => VSEL[i] && !!v.k === !!kk);
   if (!VEND.length) { toast("먼저 명단 파일을 골라 주세요."); return; }
   if (!msg || msg === DEF_MSG.trim()) { toast("관리자(톱니바퀴)에서 단체문자 내용을 먼저 써 주세요."); showAdmin(); setTimeout(() => $("gmsg").focus(), 300); return; }
   if (!sel.length) { toast("보낼 거래처를 1곳 이상 골라 주세요."); return; }
@@ -1105,7 +1124,7 @@ $("gready").addEventListener("click", () => {
   screen("list"); render();
   // 단체문자도 바로 일괄 발송: 안 보낸 문자 거래처가 있으면 확인 창을 바로 띄움
   if (NATIVE && DATA.some((d, i) => !d.k && !st[i])) setTimeout(askBulk, 250);
-});
+}
 
 // ---------------- 실시간 단체문자 (엑셀 [단체문자] 시트) ----------------
 let LGBAD = 0, LGBADN = [];
@@ -1124,7 +1143,7 @@ function showLiveGroup(refresh) {
   $("dn").textContent = 0; $("tot2").textContent = 0; $("bar").style.width = "0%";
   const v = []; LGBAD = 0; LGBADN = [];
   (g.r || []).forEach(x => {
-    const n = String(x[0] || ""), who = String(x[1] || ""), p = cleanPhone(x[2]), k = x[3] ? 1 : 0;
+    const n = String(x[0] || ""), who = String(x[1] || ""), p = cleanPhone(x[2]), k = grpKakao(x) ? 1 : 0;
     if (!k && !validPhone(p)) { LGBAD++; LGBADN.push(n || String(x[2] || "")); return; }
     v.push({ n: n || fmtPhone(p), who, p, ph: fmtPhone(p), k });
   });
@@ -1282,6 +1301,7 @@ function liveBusy() { return bulkRun || Object.keys(SENDING).length > 0; }
 let LIVEFIRST = false;
 function liveApply(data) {
   LIVEDATA = data && data.c ? data : null;
+  if (LIVEDATA) learnKakao(LIVEDATA.g);
   // 앱을 열고 엑셀 자료가 처음 들어오면 바로 마감금액 문자 현황으로
   if (LIVEDATA && !LIVEFIRST) { LIVEFIRST = true; if (onHome()) { liveHome(); showDash(); return; } }
   if (LIVEDATA) { try { const v = vendorsFromCells(LIVEDATA.c); if (v.length) localStorage.setItem("smsapp:vendors", JSON.stringify({ f: "실시간 엑셀 명단", v })); } catch (x) {} }
