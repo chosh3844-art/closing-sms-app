@@ -383,7 +383,7 @@ window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault()
 <div class="gsrc" id="qrUrl" style="margin:10px 2px 0;word-break:break-all"></div>
 <div class="gsrc" style="margin:6px 2px 0">엑셀 연결 코드는 QR에 들어가지 않습니다. 사람마다 [엑셀 실시간 연결 설정]을 따로 해야 합니다.</div></div>
 <div class="gbox"><h2>여는 소리</h2><div class="gsrc" style="margin:0 0 8px">앱을 열 때 아이콘이 튀면서 "통통" 소리가 납니다. 휴대폰이 무음이면 나지 않습니다.</div><div class="gtools" style="margin:0"><button type="button" id="sndTog"></button><button type="button" id="sndTry">소리 들어 보기</button></div></div>
-<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 94</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
+<div class="gbox"><h2>기타</h2><div class="gsrc" id="appVer" style="margin:0 0 8px">앱 화면 판: 95</div><button class="ex" id="admReset" type="button" style="margin:0;width:100%">이번 달 보냄 표시 모두 지우기</button></div>
 </section>
 <section id="grp" style="display:none">
 <div class="gbox"><h2>1. 거래처 명단</h2><div class="gsrc" id="gsrc"></div><button class="bb s" id="gfile" type="button" style="margin-top:0">명단 파일 고르기<small>거래처 마감금액 문자발송 엑셀 파일 (또는 휴대폰문자 파일)</small></button></div>
@@ -562,7 +562,8 @@ const isKakao = v => /카톡|카카오/.test(String(v == null ? "" : v));
 // 엑셀 [단체문자] 시트에서 카톡으로 정한 거래처는 마감금액 문자도 카톡으로 보낸다 (이름으로 맞춤, 휴대폰에 기억)
 const KK_KEY = "smsapp:kakaoNames";
 const nameKey = v => String(v == null ? "" : v).replace(/\(주\)|㈜|주식회사|\s/g, "");
-const grpKakao = x => (typeof x[3] === "string" ? isKakao(x[3]) : !!x[3]) || isKakao(x[2]);
+// 문자·카톡은 [발송방법] 칸만 보고 정한다. 연락처 칸에 적힌 글자는 보지 않는다
+const grpKakao = x => typeof x[3] === "string" ? isKakao(x[3]) : !!x[3];
 function kakaoNames() { try { return JSON.parse(localStorage.getItem(KK_KEY) || "{}") || {}; } catch (x) { return {}; } }
 function learnKakao(g) {
   if (!g || !Array.isArray(g.r) || !g.r.length) return;
@@ -570,7 +571,12 @@ function learnKakao(g) {
   g.r.forEach(x => { const n = nameKey(x && x[0]); if (!n) return; if (grpKakao(x)) m[n] = 1; else delete m[n]; });
   if (JSON.stringify(m) !== was) { try { localStorage.setItem(KK_KEY, JSON.stringify(m)); } catch (x) {} }
 }
-const kakaoRow = (cells, r) => isKakao(cells["H" + r]) || isKakao(cells["D" + r]) || !!kakaoNames()[nameKey(cells["B" + r])];
+function kakaoRow(cells, r) {
+  const n = nameKey(cells["B" + r]);
+  // 지금 [단체문자] 시트에 선택된 거래처면 그 줄의 발송방법이 먼저
+  const g = LIVEDATA && LIVEDATA.g && Array.isArray(LIVEDATA.g.r) ? LIVEDATA.g.r.find(x => x && n && nameKey(x[0]) === n) : null;
+  return g ? grpKakao(g) : isKakao(cells["H" + r]) || !!kakaoNames()[n];
+}
 
 const CMSG_KEY = "smsapp:closemsg", CMSG_X = "smsapp:closemsg:xls";
 function closeTpl(x) {
